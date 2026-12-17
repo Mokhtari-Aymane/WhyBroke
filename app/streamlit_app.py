@@ -394,7 +394,7 @@ def _timeline_figure(
         showgrid=True,
         gridcolor=RULE,
         linecolor=RULE,
-        tickfont=dict(family=MONO_FONT, size=11, color=MUTED),
+        tickfont=dict(family=MONO_FONT, size=14, color=MUTED),
         row=len(nodes),
         col=1,
     )
@@ -414,7 +414,7 @@ def _timeline_figure(
                 text="Solid: observed  ·  Dashed: counterfactual",
                 showarrow=False,
                 xanchor="right",
-                font=dict(family=BODY_FONT, size=12, color=MUTED),
+                font=dict(family=BODY_FONT, size=14, color=MUTED),
             )
         ]
         if comparison is not None
@@ -531,7 +531,7 @@ def _graph_figure(
                     xanchor="right",
                     y=1.03,
                     yanchor="bottom",
-                    tickfont=dict(family=MONO_FONT, size=12, color=MUTED),
+                    tickfont=dict(family=MONO_FONT, size=14, color=MUTED),
                 ),
                 line=dict(color=outlines, width=3),
             ),
@@ -588,7 +588,7 @@ def _graph_figure(
         ),
         showarrow=False,
         xanchor="left",
-        font=dict(family=BODY_FONT, size=12, color=MUTED),
+        font=dict(family=BODY_FONT, size=14, color=MUTED),
     )
     return figure
 

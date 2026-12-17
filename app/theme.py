@@ -7,7 +7,7 @@ import plotly.io as pio
 
 PAPER = "#F4F1EA"
 INK = "#1B1B1A"
-MUTED = "#6B675F"
+MUTED = "#55514A"
 RULE = "#D9D3C7"
 SIGNAL = "#D6402B"
 SIGNAL_TEXT = "#B12F20"
@@ -52,21 +52,21 @@ pio.templates["whybroke_field_report"] = go.layout.Template(
         hoverlabel=dict(
             bgcolor=PAPER,
             bordercolor=RULE,
-            font=dict(family=MONO_FONT, size=13, color=INK),
+            font=dict(family=MONO_FONT, size=14, color=INK),
         ),
         xaxis=dict(
             gridcolor=RULE,
             linecolor=RULE,
             zerolinecolor=RULE,
-            tickfont=dict(family=MONO_FONT, size=12, color=MUTED),
-            title_font=dict(family=BODY_FONT, size=13, color=MUTED),
+            tickfont=dict(family=MONO_FONT, size=14, color=MUTED),
+            title_font=dict(family=BODY_FONT, size=14, color=MUTED),
         ),
         yaxis=dict(
             gridcolor=RULE,
             linecolor=RULE,
             zerolinecolor=RULE,
-            tickfont=dict(family=MONO_FONT, size=12, color=MUTED),
-            title_font=dict(family=BODY_FONT, size=13, color=MUTED),
+            tickfont=dict(family=MONO_FONT, size=14, color=MUTED),
+            title_font=dict(family=BODY_FONT, size=14, color=MUTED),
         ),
     )
 )
