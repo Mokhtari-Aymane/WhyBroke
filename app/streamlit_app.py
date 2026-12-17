@@ -523,10 +523,14 @@ def _graph_figure(
                 cmax=1,
                 showscale=True,
                 colorbar=dict(
-                    title=dict(text="Blame", side="right"),
-                    thickness=10,
-                    len=0.58,
-                    x=1.02,
+                    title=dict(text="Relative blame", side="top"),
+                    orientation="h",
+                    thickness=8,
+                    len=0.24,
+                    x=0.98,
+                    xanchor="right",
+                    y=1.03,
+                    yanchor="bottom",
                     tickfont=dict(family=MONO_FONT, size=12, color=MUTED),
                 ),
                 line=dict(color=outlines, width=3),
@@ -537,7 +541,7 @@ def _graph_figure(
     label_text = [
         f"{node} · true cause"
         if node == truth
-        else f"{node} · lead"
+        else f"{node} · leading candidate"
         if node == highlight_candidate
         else str(node)
         for node in nodes
@@ -552,11 +556,11 @@ def _graph_figure(
     ]
     figure.add_trace(
         go.Scatter(
-            x=[positions[node][0] + 0.28 for node in nodes],
-            y=[positions[node][1] + 0.22 for node in nodes],
+            x=[positions[node][0] for node in nodes],
+            y=[positions[node][1] for node in nodes],
             mode="text",
             text=label_text,
-            textposition="middle right",
+            textposition="bottom center",
             textfont=dict(family=MONO_FONT, size=12, color=label_colors),
             hoverinfo="skip",
             showlegend=False,
@@ -570,7 +574,7 @@ def _graph_figure(
         xaxis=dict(visible=False, range=[-0.4, max_x + 1.25]),
         yaxis=dict(visible=False, range=[min_y - 0.65, max_y + 0.55]),
         height=410,
-        margin=dict(l=28, r=100, t=54, b=44),
+        margin=dict(l=28, r=28, t=54, b=44),
         plot_bgcolor="rgba(0,0,0,0)",
     )
     figure.add_annotation(
