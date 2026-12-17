@@ -1,0 +1,3 @@
+variant,fault_scenarios,timely_detections,missed,early_alarms,detection_rate,healthy_windows,false_alarms,false_alarm_rate,false_alarm_target,meets_false_alarm_target
+before,500,355,145,0,0.71,300,0,0.0,0.001,True
+with_spread,500,472,28,0,0.944,300,0,0.0,0.001,True

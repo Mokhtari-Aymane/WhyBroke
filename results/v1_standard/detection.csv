@@ -1,0 +1,2 @@
+faulty_windows,detected_after_start,missed_or_early,detection_rate,start_time_mae_detected,mean_detection_delay_detected,root_cause_evaluated,root_cause_top1,root_cause_top3,healthy_windows,false_alarms,false_alarm_rate,target_false_alarm
+300,212,88,0.7066666666666667,41.14622641509434,45.136792452830186,212,0.9811320754716981,1.0,300,0,0.0,0.001

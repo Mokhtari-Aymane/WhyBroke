@@ -1,0 +1,280 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 4345 >>
+stream
+0.957 0.945 0.918 rg 0 0 612 792 re f
+0.839 0.251 0.169 rg 52 754 44 3 re f
+BT /F2 8 Tf 0.400 0.390 0.360 rg 52.0 735.0 Td (WHYBROKE  /  USER GUIDE) Tj ET
+BT /F2 38 Tf 0.100 0.100 0.100 rg 52.0 696.0 Td (WhyBroke) Tj ET
+BT /F1 12 Tf 0.400 0.390 0.360 rg 52.0 651.0 Td (User guide | Launch, explore, and analyze incident telemetry) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 620.0 Td (What the app does) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 599.0 Td (WhyBroke is a local interactive demo for incident detection and causal root-cause analysis) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 586.0 Td (\(RCA\). It learns typical metric behavior from healthy history, checks incident timelines for) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 573.0 Td (sustained changes, estimates when a change began, and ranks services that could explain the) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 560.0 Td (observed downstream damage.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 543.0 Td (It compares a loudest-metric heuristic with two complementary causal rankings: causal local) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 530.0 Td (\(which service is abnormal given its upstream parents?\) and calibrated counterfactual \(which) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 517.0 Td (service best explains downstream damage if its inferred incident noise is removed?\).) Tj ET
+0.953 0.847 0.820 rg 52 464.0 508 40.0 re f
+BT /F2 9 Tf 0.420 0.140 0.100 rg 62.0 493.0 Td (Treat results as hypotheses for investigation, not proof of cause or a safe-to-run) Tj ET
+BT /F2 9 Tf 0.420 0.140 0.100 rg 62.0 480.0 Td (remediation.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 455.0 Td (Launch on Windows) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 434.0 Td (Open PowerShell in the project folder. The app is the Streamlit file app\\streamlit_app.py.) Tj ET
+0.929 0.918 0.886 rg 52 343.0 508 78.0 re f
+BT /F3 9 Tf 0.100 0.100 0.100 rg 64.0 405.0 Td (python -m venv .venv) Tj ET
+BT /F3 9 Tf 0.100 0.100 0.100 rg 64.0 390.0 Td (.\\.venv\\Scripts\\Activate.ps1) Tj ET
+BT /F3 9 Tf 0.100 0.100 0.100 rg 64.0 375.0 Td (python -m pip install -r requirements.txt) Tj ET
+BT /F3 9 Tf 0.100 0.100 0.100 rg 64.0 360.0 Td (streamlit run app\\streamlit_app.py) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 342.0 Td (Then open http://localhost:8501 in your browser. If PowerShell blocks activation, run the) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 329.0 Td (install and launch commands in a new terminal without activating the environment, using) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 316.0 Td (.venv\\Scripts\\python.exe -m pip install -r requirements.txt and .venv\\Scripts\\python.exe -m) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 303.0 Td (streamlit run app\\streamlit_app.py.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 283.0 Td (A practical first visit) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 262.0 Td (- Start with Guided demo for a short, fixed walkthrough; use Next and Back to move) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 249.0 Td (     through six steps.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 234.0 Td (- Open Investigate an incident to adjust a reproducible scenario, scrub its timeline, and) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 221.0 Td (     compare rankings.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 206.0 Td (- Use Detect from your data for a quick snapshot, a simulated incident, or uploaded) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 193.0 Td (     incident CSV.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 178.0 Td (- Use Your data when you have both healthy and incident CSVs and a graph or causal order.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 163.0 Td (- Review Benchmark for precomputed simulated results, and About and limits before) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 150.0 Td (     interpreting them.) Tj ET
+BT /F1 9 Tf 0.400 0.390 0.360 rg 52.0 135.0 Td (Runtime analysis is local; the app does not call an LLM or external API. The benchmark page) Tj ET
+BT /F1 9 Tf 0.400 0.390 0.360 rg 52.0 123.0 Td (reads existing result files and does not run the benchmark.) Tj ET
+0.851 0.827 0.780 RG 52 42 m 560 42 l S
+BT /F1 8 Tf 0.400 0.390 0.360 rg 52.0 27.0 Td (WhyBroke | Local incident analysis demo) Tj ET
+BT /F1 8 Tf 0.400 0.390 0.360 rg 530.0 27.0 Td (1 / 5) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 14 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 3996 >>
+stream
+0.957 0.945 0.918 rg 0 0 612 792 re f
+0.839 0.251 0.169 rg 52 754 44 3 re f
+BT /F2 8 Tf 0.400 0.390 0.360 rg 52.0 735.0 Td (WHYBROKE  /  USER GUIDE) Tj ET
+BT /F2 25 Tf 0.100 0.100 0.100 rg 52.0 706.0 Td (Explore the app) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 666.0 Td (1. The problem) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 645.0 Td (Introduces the central challenge: correlated symptoms can make several services look) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 632.0 Td (suspicious, and the loudest metric is not necessarily the initiating cause. It includes a) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 619.0 Td (small illustrative aggregation example to show how pooling unlike traffic regimes can) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 606.0 Td (mislead.) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 589.0 Td (Read the example as a teaching illustration, not as measured benchmark data. Continue to) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 576.0 Td (Guided demo to see how the app evaluates a concrete case.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 556.0 Td (2. Guided demo) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 535.0 Td (Walks through one deterministic held-out simulation in six steps: healthy dashboard,) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 522.0 Td (incident appears, automatic detection, heuristic versus causal analysis, intervention test,) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 509.0 Td (and benchmark and limits.) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 492.0 Td (Use Next and Back. The planted cause stays hidden during the story. Compare the loudest) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 479.0 Td (suggestion with causal rankings, inspect damage explanations and graph paths, then view a) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 466.0 Td (model-based replay. The final step summarizes benchmark results and limitations.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 446.0 Td (3. Investigate an incident) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 425.0 Td (An interactive sandbox for seeded simulated incidents and selected held-out gallery cases.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 412.0 Td (Choose a preset fault or random seeded fault in the sidebar. For a preset, choose the) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 399.0 Td (affected node, shift or variance fault, direction or multiplier, magnitude, and start time.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 386.0 Td (Reuse a seed to recreate the scenario.) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 369.0 Td (Move the Time scrubber to reveal the timeline gradually. Detection and rankings use only the) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 356.0 Td (visible rows; before an alarm, rankings are provisional. Review the estimated start, ranked) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 343.0 Td (candidates, confidence band, metric damage explanation, and highlighted graph paths before) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 330.0 Td (checking Reveal simulated ground truth.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 313.0 Td (- Open the sequential-cause expander to test whether removing another candidate further) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 300.0 Td (     reduces unexplained anomaly.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 285.0 Td (- In Intervention test, choose a node and metrics to compare observed traces with the) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 272.0 Td (     dashed counterfactual replay.) Tj ET
+BT /F1 9 Tf 0.400 0.390 0.360 rg 52.0 257.0 Td (Confidence is a calibrated ranking margin, not a probability. The gallery deliberately) Tj ET
+BT /F1 9 Tf 0.400 0.390 0.360 rg 52.0 245.0 Td (includes cases where a baseline wins or both approaches fail.) Tj ET
+0.851 0.827 0.780 RG 52 42 m 560 42 l S
+BT /F1 8 Tf 0.400 0.390 0.360 rg 52.0 27.0 Td (WhyBroke | Local incident analysis demo) Tj ET
+BT /F1 8 Tf 0.400 0.390 0.360 rg 530.0 27.0 Td (2 / 5) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 14 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 4139 >>
+stream
+0.957 0.945 0.918 rg 0 0 612 792 re f
+0.839 0.251 0.169 rg 52 754 44 3 re f
+BT /F2 8 Tf 0.400 0.390 0.360 rg 52.0 735.0 Td (WHYBROKE  /  USER GUIDE) Tj ET
+BT /F2 25 Tf 0.100 0.100 0.100 rg 52.0 706.0 Td (Explore and detect) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 666.0 Td (4. Benchmark) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 645.0 Td (Browse precomputed evaluation tables for root-cause ranking and detection. The page includes) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 632.0 Td (overall and family-level comparisons, breakdowns by fault type, node and magnitude, failure) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 619.0 Td (pairs, confidence reliability, detection behavior, robustness, and calibration or ablation) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 606.0 Td (results.) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 589.0 Td (Use the tables to compare methods and find where performance changes across simulated) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 576.0 Td (families. The page requires the committed CSVs under results\\; if they are missing, it tells) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 563.0 Td (you to run python scripts\\run_benchmark.py from the project folder. This is separate from) Tj ET
+BT /F1 10 Tf 0.400 0.390 0.360 rg 52.0 550.0 Td (launching the app.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 530.0 Td (5. Detect from your data) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 509.0 Td (Calibrates detection against healthy history. Choose one of three input modes using the) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 496.0 Td (radio control:) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 479.0 Td (- Upload CSV: provide an incident timeline; optionally provide a separate healthy) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 466.0 Td (     baseline. Without one, choose the first 10-70% of incident rows as baseline. Use one) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 453.0 Td (     row per time point and numeric service-metric columns.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 438.0 Td (- Quick snapshot: enter one reading for each displayed metric and click Score this) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 425.0 Td (     snapshot. This flags unusual values and shows standardized residuals and a local) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 412.0 Td (     ranking; one snapshot cannot estimate incident start time.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 397.0 Td (- Simulate with hidden start time: set a seed and click Detect simulated incident. The) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 384.0 Td (     fault and its start are hidden so you can test detection.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 369.0 Td (Set Target false-alarm rate to choose the empirical healthy-score calibration threshold.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 356.0 Td (This is a target, not a guarantee. When a timeline is analyzed, inspect the alarm, estimated) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 343.0 Td (start, affected metrics, and causal ranking if available.) Tj ET
+0.953 0.847 0.820 rg 52 290.0 508 40.0 re f
+BT /F2 9 Tf 0.420 0.140 0.100 rg 62.0 319.0 Td (A detector can miss subtle or mechanism-changing faults. A result without an alarm may) Tj ET
+BT /F2 9 Tf 0.420 0.140 0.100 rg 62.0 306.0 Td (still show provisional rankings; do not treat them as confirmed.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 281.0 Td (6. Your data) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 260.0 Td (Runs a full local analysis on your own telemetry. Download the healthy, incident, edge-list,) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 247.0 Td (and causal-order CSV templates first, or use examples in data\\samples\\ after generating) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 234.0 Td (them.) Tj ET
+BT /F1 9 Tf 0.400 0.390 0.360 rg 52.0 217.0 Td (Upload instructions and required columns continue on the next page.) Tj ET
+0.851 0.827 0.780 RG 52 42 m 560 42 l S
+BT /F1 8 Tf 0.400 0.390 0.360 rg 52.0 27.0 Td (WhyBroke | Local incident analysis demo) Tj ET
+BT /F1 8 Tf 0.400 0.390 0.360 rg 530.0 27.0 Td (3 / 5) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 14 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 4306 >>
+stream
+0.957 0.945 0.918 rg 0 0 612 792 re f
+0.839 0.251 0.169 rg 52 754 44 3 re f
+BT /F2 8 Tf 0.400 0.390 0.360 rg 52.0 735.0 Td (WHYBROKE  /  USER GUIDE) Tj ET
+BT /F2 25 Tf 0.100 0.100 0.100 rg 52.0 706.0 Td (Analyze your own data) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 666.0 Td (Your data: inputs and workflow) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 645.0 Td (Prepare one row per time point. Healthy and incident CSVs must contain the same numeric) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 632.0 Td (metric columns. A numeric, strictly increasing t column is recommended; if omitted, row) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 619.0 Td (numbers are used as time. Healthy history should represent normal operation and contain) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 606.0 Td (enough rows to fit a baseline.) Tj ET
+BT /F2 12 Tf 0.100 0.100 0.100 rg 52.0 586.0 Td (Provide a dependency graph) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 569.0 Td (- Edge-list CSV: upload directed edges with parent and child columns. Every endpoint must) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 556.0 Td (     match a metric column, and the graph must be acyclic.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 541.0 Td (- Learn graph from my causal order: provide every metric exactly once, comma-separated) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 528.0 Td (     from upstream to downstream. The app estimates a graph from healthy data under that) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 515.0 Td (     supplied order.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 500.0 Td (Click Analyze uploaded data. The app validates the files, fits healthy mechanisms, checks) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 487.0 Td (for an incident, and shows the estimated start \(or notes that rankings are provisional\),) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 474.0 Td (causal-local and counterfactual rankings, confidence, a damage explanation, and the graph) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 461.0 Td (visualization.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 444.0 Td (Use Download Markdown incident report to save a text report with the estimated window,) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 431.0 Td (ranking, confidence, damage explanation, warnings, and assumptions.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 411.0 Td (Reading the results) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 390.0 Td (- Estimated incident start: the detector?s estimate of when sustained evidence began.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 377.0 Td (     Alarm confirmation may occur later.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 362.0 Td (- Ranked candidates: order of hypotheses, not a causal proof. Different methods use) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 349.0 Td (     different score scales; compare ranks rather than raw scores across methods.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 334.0 Td (- Damage explained: how much of each metric?s anomaly is explained by replaying the) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 321.0 Td (     leading candidate through the graph.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 306.0 Td (- Confidence band: based on the margin between leading candidates. It is not a) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 293.0 Td (     probability that the diagnosis is correct.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 278.0 Td (- Counterfactual replay: a model estimate of what the graph predicts if one candidate?s) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 265.0 Td (     inferred incident noise were removed, not an instruction to change production.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 247.0 Td (Data handling) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 226.0 Td (CSV analysis runs within the local app process. Avoid uploading data you are not authorized) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 213.0 Td (to analyze, and do not expose credentials or sensitive telemetry when sharing screenshots or) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 200.0 Td (reports.) Tj ET
+0.851 0.827 0.780 RG 52 42 m 560 42 l S
+BT /F1 8 Tf 0.400 0.390 0.360 rg 52.0 27.0 Td (WhyBroke | Local incident analysis demo) Tj ET
+BT /F1 8 Tf 0.400 0.390 0.360 rg 530.0 27.0 Td (4 / 5) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 14 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 4181 >>
+stream
+0.957 0.945 0.918 rg 0 0 612 792 re f
+0.839 0.251 0.169 rg 52 754 44 3 re f
+BT /F2 8 Tf 0.400 0.390 0.360 rg 52.0 735.0 Td (WHYBROKE  /  USER GUIDE) Tj ET
+BT /F2 25 Tf 0.100 0.100 0.100 rg 52.0 706.0 Td (Interpret carefully) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 666.0 Td (7. About and limits) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 645.0 Td (Explains the methods, glossary, assumptions, related tools, and limitations. Read it) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 632.0 Td (alongside Benchmark before using results to inform operational decisions.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 615.0 Td (- The benchmark uses simulated incidents; its accuracy and false-alarm results are not) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 602.0 Td (     production estimates or guarantees.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 587.0 Td (- Root-cause ranking assumes a known graph. Graph discovery uses a supplied causal order) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 574.0 Td (     and does not establish causal direction from observational data alone.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 559.0 Td (- Healthy history should represent normal service behavior, and mechanisms should remain) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 546.0 Td (     reasonably stable.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 531.0 Td (- The hidden-confounder experiment is one stylized pattern, not evidence that arbitrary) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 518.0 Td (     confounding is handled.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 503.0 Td (- Counterfactuals are model-based hypotheses. They do not prove cause or guarantee safe) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 490.0 Td (     remediation.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 472.0 Td (Quick troubleshooting) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 451.0 Td (- Command not found: activate the project virtual environment, or invoke Streamlit) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 438.0 Td (     through .venv\\Scripts\\python.exe -m streamlit.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 423.0 Td (- Benchmark page reports missing files: run python scripts\\run_benchmark.py from the) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 410.0 Td (     project folder; this can take longer than app startup.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 395.0 Td (- CSV validation fails: check numeric metric columns, matching metric names across) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 382.0 Td (     healthy and incident data, and graph endpoints.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 367.0 Td (- No alarm: this is possible, especially for subtle changes. Verify the healthy reference) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 58.0 354.0 Td (     and use rankings only as provisional evidence.) Tj ET
+BT /F2 15 Tf 0.100 0.100 0.100 rg 52.0 336.0 Td (Key terms) Tj ET
+BT /F2 9 Tf 0.100 0.100 0.100 rg 52.0 315.0 Td (Residual:) Tj ET
+BT /F1 9 Tf 0.100 0.100 0.100 rg 65.0 303.0 Td (Difference between an observed metric and its healthy-model prediction.) Tj ET
+BT /F2 9 Tf 0.100 0.100 0.100 rg 52.0 290.0 Td (Causal graph:) Tj ET
+BT /F1 9 Tf 0.100 0.100 0.100 rg 65.0 278.0 Td (Directed dependency assumptions connecting metrics or services.) Tj ET
+BT /F2 9 Tf 0.100 0.100 0.100 rg 52.0 265.0 Td (Counterfactual:) Tj ET
+BT /F1 9 Tf 0.100 0.100 0.100 rg 65.0 253.0 Td (A replay asking what the model predicts if one candidate?s inferred noise is) Tj ET
+BT /F1 9 Tf 0.100 0.100 0.100 rg 65.0 242.0 Td (removed.) Tj ET
+BT /F2 9 Tf 0.100 0.100 0.100 rg 52.0 229.0 Td (CUSUM:) Tj ET
+BT /F1 9 Tf 0.100 0.100 0.100 rg 65.0 217.0 Td (A method that accumulates evidence of sustained change over time.) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 204.0 Td (WhyBroke helps structure an investigation; an engineer remains responsible for validating) Tj ET
+BT /F1 10 Tf 0.100 0.100 0.100 rg 52.0 191.0 Td (evidence and deciding what to do.) Tj ET
+0.851 0.827 0.780 RG 52 42 m 560 42 l S
+BT /F1 8 Tf 0.400 0.390 0.360 rg 52.0 27.0 Td (WhyBroke | Local incident analysis demo) Tj ET
+BT /F1 8 Tf 0.400 0.390 0.360 rg 530.0 27.0 Td (5 / 5) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 14 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 12 0 R >>
+endobj
+14 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R] /Count 5 >>
+endobj
+15 0 obj
+<< /Type /Catalog /Pages 14 0 R >>
+endobj
+16 0 obj
+<< /Title (WhyBroke User Guide) /Author (WhyBroke) /Subject (How to launch and use the WhyBroke app) >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000015 00000 n 
+0000000112 00000 n 
+0000000214 00000 n 
+0000000309 00000 n 
+0000004705 00000 n 
+0000004852 00000 n 
+0000008899 00000 n 
+0000009046 00000 n 
+0000013236 00000 n 
+0000013383 00000 n 
+0000017741 00000 n 
+0000017890 00000 n 
+0000022123 00000 n 
+0000022272 00000 n 
+0000022356 00000 n 
+0000022407 00000 n 
+trailer
+<< /Size 17 /Root 15 0 R /Info 16 0 R >>
+startxref
+22527
+%%EOF

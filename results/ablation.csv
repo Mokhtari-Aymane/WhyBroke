@@ -1,0 +1,17 @@
+normalization,mechanism,family,top1_accuracy,top3_accuracy,mean_reciprocal_rank
+marginal,gb,amplified,0.374,0.894,0.6535
+marginal,gb,standard,0.908,1.0,0.954
+marginal,gb,subtle,0.398,0.912,0.6608333333333334
+marginal,gb,subtle_amplified,0.218,0.734,0.5199523809523809
+marginal,linear_gb,amplified,0.382,0.9,0.6598666666666667
+marginal,linear_gb,standard,0.914,1.0,0.957
+marginal,linear_gb,subtle,0.402,0.912,0.6624857142857142
+marginal,linear_gb,subtle_amplified,0.22,0.736,0.5213190476190477
+residual,gb,amplified,0.336,0.96,0.6401190476190476
+residual,gb,standard,0.838,1.0,0.919
+residual,gb,subtle,0.296,0.92,0.6243333333333334
+residual,gb,subtle_amplified,0.212,0.744,0.5270714285714285
+residual,linear_gb,amplified,0.418,0.99,0.6961666666666666
+residual,linear_gb,standard,0.888,1.0,0.944
+residual,linear_gb,subtle,0.31,0.928,0.633
+residual,linear_gb,subtle_amplified,0.204,0.762,0.5286000000000001

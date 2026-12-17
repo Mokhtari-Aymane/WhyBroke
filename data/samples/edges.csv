@@ -1,0 +1,11 @@
+parent,child
+traffic,gateway
+gateway,auth
+gateway,api
+auth,db
+api,cache
+api,queue
+api,db
+cache,db
+queue,worker
+worker,db

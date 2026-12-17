@@ -1,0 +1,4 @@
+case_id,category,family,seed,fault_node,fault_kind,fault_magnitude,fault_start,fault_parent,loudest_top1,counterfactual_top1,confidence_margin
+A,a_loudest_fails_causal_succeeds,standard,2016,gateway,shift,2.511331171081082,300,,api,gateway,0.9216628374609748
+B,b_loudest_succeeds_causal_fails,amplified,2001,traffic,shift,-2.9502005104348283,300,,traffic,api,0.49712747984106825
+C,c_both_fail,amplified,2020,traffic,variance,5.591964844162226,300,,db,api,0.14230137072653787

@@ -1,0 +1,5 @@
+variant,fault_kind,scenarios,timely_detections,missed,early_alarms,detection_rate
+before,shift,259,239,20,0,0.9227799227799228
+with_spread,shift,259,249,10,0,0.9613899613899614
+before,variance,241,116,125,0,0.48132780082987553
+with_spread,variance,241,223,18,0,0.9253112033195021

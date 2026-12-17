@@ -1,0 +1,3 @@
+category,scenarios,timely_detections,missed,early_alarms,detection_rate,start_time_mae_timely,mean_detection_delay_timely
+shift,148,142,6,0,0.9594594594594594,1.2605633802816902,4.042253521126761
+variance,152,146,6,0,0.9605263157894737,1.8767123287671232,52.78082191780822

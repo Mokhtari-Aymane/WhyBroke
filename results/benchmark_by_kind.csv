@@ -1,0 +1,11 @@
+fault_kind,method,top1_accuracy,top3_accuracy,mean_reciprocal_rank,both_causes_in_top2,at_least_one_cause_in_top1
+shift,causal_counterfactual,1.0,1.0,1.0,,
+shift,causal_local,1.0,1.0,1.0,,
+shift,loudest,0.8784313725490196,1.0,0.9267973856209151,,
+shift,most_upstream_anomalous,1.0,1.0,1.0,,
+shift,random,0.09803921568627451,0.37254901960784315,0.3234267040149393,,
+variance,causal_counterfactual,1.0,1.0,1.0,,
+variance,causal_local,1.0,1.0,1.0,,
+variance,loudest,1.0,1.0,1.0,,
+variance,most_upstream_anomalous,1.0,1.0,1.0,,
+variance,random,0.1306122448979592,0.3469387755102041,0.3287998056365403,,

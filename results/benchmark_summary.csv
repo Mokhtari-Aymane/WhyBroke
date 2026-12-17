@@ -1,0 +1,6 @@
+method,top1_accuracy,top3_accuracy,mean_reciprocal_rank
+causal_counterfactual,1.0,1.0,1.0
+causal_local,1.0,1.0,1.0
+loudest,0.938,1.0,0.9626666666666667
+most_upstream_anomalous,1.0,1.0,1.0
+random,0.114,0.36,0.3260595238095238

@@ -1,0 +1,5 @@
+graph,scenarios,edge_precision,edge_recall,top1_accuracy,top3_accuracy,mean_reciprocal_rank
+learned_graph,100,0.6666666666666666,1.0,0.91,1.0,0.955
+perturbed_10pct,100,0.9,0.9,0.94,1.0,0.97
+perturbed_20pct,100,0.8,0.8,0.93,1.0,0.965
+perturbed_30pct,100,0.7,0.7,0.92,1.0,0.96

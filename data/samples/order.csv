@@ -1,0 +1,9 @@
+position,node
+1,traffic
+2,gateway
+3,auth
+4,api
+5,cache
+6,queue
+7,worker
+8,db
