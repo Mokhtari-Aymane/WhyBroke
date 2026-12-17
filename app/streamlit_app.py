@@ -1432,14 +1432,10 @@ def _show_detection() -> None:
         "Calibrate against healthy history to identify a change and estimate its start.",
     )
     _page_guide(
-        "Use an uploaded incident and healthy baseline, enter one snapshot, or run "
-        "the reproducible simulation. Detection estimates a start from sustained "
-        "residual or spread evidence; it can miss subtle faults."
-    )
-    _page_guide(
         "Upload an incident with a healthy baseline, enter one snapshot, or run the "
-        "hidden-start simulation. A single snapshot can flag a reading but cannot "
-        "estimate when an incident began."
+        "hidden-start simulation. Detection estimates a start from sustained "
+        "residual or spread evidence, while a single snapshot can only flag a "
+        "reading and cannot estimate when an incident began. Subtle faults may be missed."
     )
     st.caption(
         "Detection is calibrated on healthy history. It assumes a representative, "
