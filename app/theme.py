@@ -115,6 +115,10 @@ def build_css() -> str:
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
       gap: {SPACING["sm"]};
     }}
+    [data-testid="stSidebar"] [data-testid="stRadio"] > label {{
+      margin-top: {SPACING["lg"]};
+      margin-bottom: {SPACING["base"]};
+    }}
     [data-testid="stSidebar"] h1 {{
       font-family: var(--display-font);
       font-size: 30px;
@@ -138,6 +142,9 @@ def build_css() -> str:
       border-radius: 0;
       padding: {SPACING["sm"]} {SPACING["md"]};
       margin: 0;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
       transition: background-color 100ms ease;
     }}
     [data-testid="stSidebar"] [role="radio"][aria-checked="true"] {{
