@@ -239,6 +239,19 @@ def _ranking_style(frame: pd.DataFrame) -> Any:
     return styled
 
 
+def _display_table(frame: pd.DataFrame | Any, **kwargs: Any) -> None:
+    if hasattr(frame, "format") and hasattr(frame, "data"):
+        frame = frame.format(precision=2)
+        st.dataframe(frame, **kwargs)
+        return
+    numeric_columns = frame.select_dtypes(include=[np.number]).columns
+    column_config = {
+        column: st.column_config.NumberColumn(format="%.2f")
+        for column in numeric_columns
+    }
+    st.dataframe(frame, column_config=column_config, **kwargs)
+
+
 def _metric_plot(
     frame: pd.DataFrame,
     start: int | None,
@@ -824,7 +837,7 @@ def _show_problem() -> None:
         ]
     )
     paradox["error rate"] = (100 * paradox["errors"] / paradox["requests"]).round(1)
-    st.dataframe(paradox, hide_index=True, width="stretch")
+    _display_table(paradox, hide_index=True, width="stretch")
     st.write(
         "Within both traffic groups, mitigation has the lower error rate. Pooled "
         "together, it appears much worse because mitigated traffic is mostly high-load. "
@@ -922,7 +935,7 @@ def _show_guided_demo() -> None:
                 for node in NODES
             ]
         )
-        st.dataframe(deltas, hide_index=True, width="stretch")
+        _display_table(deltas, hide_index=True, width="stretch")
         return
 
     if step == 2:
@@ -986,7 +999,7 @@ def _show_guided_demo() -> None:
             ]
         )
         st.subheader("What the methods suggest")
-        st.dataframe(methods, hide_index=True, width="stretch")
+        _display_table(methods, hide_index=True, width="stretch")
         st.caption(sentence)
         st.plotly_chart(
             _damage_figure(
@@ -1043,7 +1056,7 @@ def _show_guided_demo() -> None:
             ),
             ["family", "method", "top1_accuracy"],
         ]
-        st.dataframe(selected, hide_index=True, width="stretch")
+        _display_table(selected, hide_index=True, width="stretch")
     else:
         st.info(
             "Benchmark summaries are not present in this checkout. Run "
@@ -1282,7 +1295,7 @@ def _show_investigation() -> None:
             },
         ]
     )
-    st.dataframe(
+    _display_table(
         method_comparison.style.apply(_method_row_style, axis=1),
         hide_index=True,
         width="stretch",
@@ -1293,7 +1306,7 @@ def _show_investigation() -> None:
     )
     st.subheader("Damage explained by the leading candidate")
     st.caption(damage_sentence)
-    st.dataframe(
+    _display_table(
         damage[
             [
                 "node",
@@ -1340,7 +1353,7 @@ def _show_investigation() -> None:
         sequential_results = st.session_state.get("sequential_results")
         if sequential_results is not None:
             if len(sequential_results) > 1:
-                st.dataframe(
+                _display_table(
                     pd.DataFrame(sequential_results),
                     hide_index=True,
                     width="stretch",
@@ -1350,7 +1363,7 @@ def _show_investigation() -> None:
                     "One candidate reduced the remaining anomaly below the "
                     "healthy threshold."
                 )
-                st.dataframe(
+                _display_table(
                     pd.DataFrame(sequential_results),
                     hide_index=True,
                     width="stretch",
@@ -1412,7 +1425,7 @@ def _render_detection_result(frame: pd.DataFrame, result: Mapping[str, Any]) -> 
                 for node in affected
             ]
         )
-        st.dataframe(changes, hide_index=True, width="stretch")
+        _display_table(changes, hide_index=True, width="stretch")
     elif result["has_incident"]:
         st.info(
             "The overall score crossed the alarm threshold, but no single metric "
@@ -1424,7 +1437,7 @@ def _render_detection_result(frame: pd.DataFrame, result: Mapping[str, Any]) -> 
     ranking = result["ranking"]
     if ranking is not None:
         st.subheader("Causal root-cause ranking")
-        st.dataframe(_ranking_style(ranking), hide_index=True, width="stretch")
+        _display_table(_ranking_style(ranking), hide_index=True, width="stretch")
         st.write(result["explanation"])
     else:
         st.info(str(result["explanation"]))
@@ -1491,9 +1504,9 @@ def _show_detection() -> None:
                     )
                 st.caption(result["confidence_note"])
                 st.subheader("Standardized residuals")
-                st.dataframe(result["z_scores"], hide_index=True, width="stretch")
+                _display_table(result["z_scores"], hide_index=True, width="stretch")
                 st.subheader("Local anomaly ranking")
-                st.dataframe(
+                _display_table(
                     _ranking_style(result["ranking"]),
                     hide_index=True,
                     width="stretch",
@@ -1670,7 +1683,7 @@ def _show_benchmark() -> None:
         "Each row is a scenario family. Exact values are labeled; open circles are "
         "simple baselines and filled circles are causal methods."
     )
-    st.dataframe(by_family, hide_index=True, width="stretch")
+    _display_table(by_family, hide_index=True, width="stretch")
     for family in by_family["family"].drop_duplicates().tolist():
         family_results = by_family.loc[by_family["family"] == family].copy()
         if family_results.empty:
@@ -1720,7 +1733,7 @@ def _show_benchmark() -> None:
         "Each row counts a held-out case where the top-ranked node differed from "
         "the simulated cause; this table reports errors, not causal proof."
     )
-    st.dataframe(failure_pairs, hide_index=True, width="stretch")
+    _display_table(failure_pairs, hide_index=True, width="stretch")
     st.subheader("Development-only calibration ablation")
     st.caption(
         "Original four families, development seeds 5000-5499 per family. These "
@@ -1730,21 +1743,21 @@ def _show_benchmark() -> None:
         "(four-family development mean top-1 0.935 vs. 0.480 for the previous "
         "default); held-out results are shown above."
     )
-    st.dataframe(calibration_ablation, hide_index=True, width="stretch")
+    _display_table(calibration_ablation, hide_index=True, width="stretch")
     st.subheader("Nine-family development ablation")
     st.caption(
         "Ranking-method comparisons use seeds 5000-5499. Confidence cutoffs were "
         "selected from development margins and accuracy, then frozen before held-out "
         "evaluation."
     )
-    st.dataframe(hardening_ablation, hide_index=True, width="stretch")
-    st.dataframe(confidence_thresholds, hide_index=True, width="stretch")
+    _display_table(hardening_ablation, hide_index=True, width="stretch")
+    _display_table(confidence_thresholds, hide_index=True, width="stretch")
     st.subheader("Held-out confidence reliability")
-    st.dataframe(confidence_reliability, hide_index=True, width="stretch")
+    _display_table(confidence_reliability, hide_index=True, width="stretch")
     st.caption("Earlier uncalibrated mechanism/normalization comparison.")
-    st.dataframe(ablation, hide_index=True, width="stretch")
+    _display_table(ablation, hide_index=True, width="stretch")
     st.caption("Standard-family aggregate, retained for compatibility.")
-    st.dataframe(summary, hide_index=True, width="stretch")
+    _display_table(summary, hide_index=True, width="stretch")
     st.caption("Accuracy is broken down by simulated fault type and target node.")
     left, right = st.columns(2)
     with left:
@@ -1787,21 +1800,21 @@ def _show_benchmark() -> None:
         _small_multiple_robustness(robustness),
         width="stretch",
     )
-    st.dataframe(robustness, hide_index=True, width="stretch")
+    _display_table(robustness, hide_index=True, width="stretch")
     st.subheader("Incident detection")
     st.caption(
         "Detection rate counts only alarms at or after fault onset. Misses and early "
         "alarms are separate; timing and root-cause metrics are conditional on timely "
         "detections. The healthy-window target remains 0.1%."
     )
-    st.dataframe(detection, hide_index=True, width="stretch")
+    _display_table(detection, hide_index=True, width="stretch")
     st.subheader("Detection by scenario family")
     st.caption(
         "Each family uses its matching healthy SCM for training and 300 separate "
         "healthy windows for false-alarm checks. Thresholds are set from development "
         "healthy windows only; nominal false-alarm target is 0.1%."
     )
-    st.dataframe(detection_by_family, hide_index=True, width="stretch")
+    _display_table(detection_by_family, hide_index=True, width="stretch")
     st.plotly_chart(
         _benchmark_dots(
             detection_by_family,
@@ -1811,7 +1824,7 @@ def _show_benchmark() -> None:
         ),
         width="stretch",
     )
-    st.dataframe(detection_thresholds, hide_index=True, width="stretch")
+    _display_table(detection_thresholds, hide_index=True, width="stretch")
     st.subheader("Development spread-detector validation")
     st.caption(
         "The candidate detector adds a CUSUM on the maximum node-wise log squared "
@@ -1819,8 +1832,8 @@ def _show_benchmark() -> None:
         "same node, to the existing alarm. It passed the development healthy-window "
         "screen: 0 false alarms in 300 windows (target 0.1%)."
     )
-    st.dataframe(detection_variance_development, hide_index=True, width="stretch")
-    st.dataframe(detection_variance_by_kind, hide_index=True, width="stretch")
+    _display_table(detection_variance_development, hide_index=True, width="stretch")
+    _display_table(detection_variance_by_kind, hide_index=True, width="stretch")
     st.plotly_chart(
         _small_multiple_detection(
             detection_by_kind, "Timely detection by fault kind and family"
@@ -1839,7 +1852,7 @@ def _show_benchmark() -> None:
         "development seeds; alarm decisions are unchanged, and subtle faults are "
         "still frequently missed."
     )
-    st.dataframe(detection_start_ablation, hide_index=True, width="stretch")
+    _display_table(detection_start_ablation, hide_index=True, width="stretch")
 
 
 def _show_user_data() -> None:
@@ -2008,14 +2021,14 @@ def _show_user_data() -> None:
                 f"{confidence['ambiguous_between']}; treat the ranking as tentative."
             )
         st.subheader("Causal residual ranking")
-        st.dataframe(_ranking_style(local), hide_index=True, width="stretch")
+        _display_table(_ranking_style(local), hide_index=True, width="stretch")
         st.subheader("Counterfactual ranking")
-        st.dataframe(
+        _display_table(
             _ranking_style(counterfactual), hide_index=True, width="stretch"
         )
         st.subheader("Damage explained")
         st.caption(damage_sentence)
-        st.dataframe(damage, hide_index=True, width="stretch")
+        _display_table(damage, hide_index=True, width="stretch")
         st.plotly_chart(
             _graph_figure(
                 graph,
