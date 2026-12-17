@@ -25,6 +25,61 @@ PAGES = (
 )
 
 
+def _font_report(page: object) -> dict[str, str]:
+    return page.evaluate(
+        """() => {
+            const resolve = selector => {
+                const element = document.querySelector(selector);
+                if (!element) return "not rendered";
+                const computed = getComputedStyle(element).fontFamily;
+                const families = computed.split(",").map(value =>
+                    value.trim().replace(/^["']|["']$/g, "")
+                );
+                const available = families.find(value =>
+                    value !== "sans-serif" &&
+                    value !== "serif" &&
+                    value !== "monospace" &&
+                    document.fonts.check(`16px "${value}"`)
+                );
+                return `${available || "fallback"} (${computed})`;
+            };
+            return {
+                body: resolve("body"),
+                title: resolve("h1"),
+                monospace: resolve('[data-testid="stDataFrame"]'),
+            };
+        }"""
+    )
+
+
+def _fallback_layout_check(page: object) -> dict[str, int]:
+    return page.evaluate(
+        """() => {
+            const main = document.querySelector('[data-testid="stMain"]');
+            const before = {
+                width: main.scrollWidth,
+                height: main.scrollHeight,
+            };
+            document.documentElement.style.setProperty(
+                "--body-font",
+                '"Segoe UI", Arial, sans-serif'
+            );
+            document.documentElement.style.setProperty(
+                "--mono-font",
+                'Consolas, "Courier New", monospace'
+            );
+            const after = {
+                width: main.scrollWidth,
+                height: main.scrollHeight,
+            };
+            document.documentElement.style.removeProperty("--body-font");
+            document.documentElement.style.removeProperty("--mono-font");
+            return {beforeWidth: before.width, beforeHeight: before.height,
+                    afterWidth: after.width, afterHeight: after.height};
+        }"""
+    )
+
+
 def _chrome_path() -> str | None:
     candidates = (
         Path(os.environ.get("PROGRAMFILES", "C:/Program Files"))
@@ -100,6 +155,8 @@ def main() -> None:
             page.get_by_role(
                 "heading", name="When every dashboard is red, which service started it?"
             ).wait_for(timeout=90_000)
+            page.evaluate("() => document.fonts.ready")
+            print(f"Rendered fonts: {_font_report(page)}")
             for index, title in enumerate(PAGES):
                 if index:
                     page.locator('[data-testid="stSidebar"] label').filter(
@@ -136,6 +193,26 @@ def main() -> None:
                     page.locator('[data-testid="stMain"]').evaluate(
                         "el => el.scrollTo(0, 0)"
                     )
+                if title == "Benchmark":
+                    print(f"Benchmark fonts: {_font_report(page)}")
+                    print(f"Fallback layout: {_fallback_layout_check(page)}")
+            compact_path = os.environ.get("COMPACT_SCREENSHOT")
+            if compact_path:
+                page.set_viewport_size({"width": 1280, "height": 720})
+                page.locator('[data-testid="stSidebar"] label').filter(
+                    has_text=re.compile(r"^\s*Benchmark\s*$")
+                ).click()
+                page.get_by_role("heading", name="Benchmark").wait_for(
+                    timeout=90_000
+                )
+                page.locator('[data-testid="stSpinner"]').wait_for(
+                    state="detached", timeout=90_000
+                )
+                page.wait_for_timeout(5000)
+                page.locator('[data-testid="stMain"]').evaluate(
+                    "el => el.scrollTo(0, 0)"
+                )
+                page.screenshot(path=compact_path, full_page=False)
             browser.close()
     finally:
         process.terminate()
