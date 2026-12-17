@@ -54,6 +54,15 @@ def _page_header(title: str, summary: str) -> None:
     st.caption(summary)
 
 
+def _timeline_scale_checkbox(key: str) -> bool:
+    return st.checkbox(
+        "Standardize each metric (z-score)",
+        value=True,
+        key=key,
+        help="Use a shared scale for every metric; turn off to show raw metric units.",
+    )
+
+
 @st.cache_resource
 def _healthy_model() -> tuple[pd.DataFrame, CausalRCA]:
     return _family_model("standard")
@@ -257,9 +266,15 @@ def _metric_plot(
     start: int | None,
     title: str,
     line_color: str = SLATE,
+    standardize: bool = True,
 ) -> go.Figure:
     return _timeline_figure(
-        frame, NODES, title, incident_start=start, series_color=line_color
+        frame,
+        NODES,
+        title,
+        incident_start=start,
+        series_color=line_color,
+        standardize=standardize,
     )
 
 
@@ -273,6 +288,7 @@ def _timeline_figure(
     comparison: pd.DataFrame | None = None,
     comparison_label: str = "counterfactual",
     series_color: str = SLATE,
+    standardize: bool = True,
 ) -> go.Figure:
     if not nodes:
         figure = go.Figure()
@@ -287,6 +303,23 @@ def _timeline_figure(
             font=dict(family=BODY_FONT, size=14, color=MUTED),
         )
         return figure
+    plot_frame = frame.copy()
+    comparison_frame = comparison.copy() if comparison is not None else None
+    if standardize:
+        for node in nodes:
+            values = plot_frame[node].astype(float)
+            mean = float(values.mean())
+            standard_deviation = float(values.std(ddof=0))
+            if standard_deviation > 0:
+                plot_frame[node] = (values - mean) / standard_deviation
+                if comparison_frame is not None:
+                    comparison_frame[node] = (
+                        comparison_frame[node].astype(float) - mean
+                    ) / standard_deviation
+            else:
+                plot_frame[node] = 0.0
+                if comparison_frame is not None:
+                    comparison_frame[node] = 0.0
     figure = make_subplots(
         rows=len(nodes),
         cols=1,
@@ -297,7 +330,7 @@ def _timeline_figure(
         figure.add_trace(
             go.Scatter(
                 x=frame["t"],
-                y=frame[node],
+                y=plot_frame[node],
                 mode="lines",
                 name=f"{node} observed",
                 line=dict(color=series_color, width=1.35),
@@ -309,8 +342,8 @@ def _timeline_figure(
         if comparison is not None:
             figure.add_trace(
                 go.Scatter(
-                    x=comparison["t"],
-                    y=comparison[node],
+                    x=comparison_frame["t"],
+                    y=comparison_frame[node],
                     mode="lines",
                     name=f"{node} {comparison_label}",
                     line=dict(color=series_color, width=1.35, dash="dash"),
@@ -324,6 +357,7 @@ def _timeline_figure(
             showgrid=True,
             gridcolor=RULE,
             zeroline=False,
+            range=[-4, 4] if standardize else None,
             row=row,
             col=1,
         )
@@ -441,6 +475,7 @@ def _detection_plot(
     incident_start: int | None,
     alarm_time: int | None = None,
     truth_start: int | None = None,
+    standardize: bool = True,
 ) -> go.Figure:
     return _timeline_figure(
         frame,
@@ -450,6 +485,7 @@ def _detection_plot(
         alarm_time=alarm_time,
         truth_start=truth_start,
         series_color=INK,
+        standardize=standardize,
     )
 
 
@@ -895,8 +931,14 @@ def _show_guided_demo() -> None:
             "Start with a healthy service baseline. No incident is present; these "
             "eight metric traces show the usual variation."
         )
+        standardize = _timeline_scale_checkbox("guided_timeline_standardize")
         st.plotly_chart(
-            _metric_plot(normal.tail(600), None, "Healthy service metrics"),
+            _metric_plot(
+                normal.tail(600),
+                None,
+                "Healthy service metrics",
+                standardize=standardize,
+            ),
             width="stretch",
         )
         return
@@ -909,8 +951,15 @@ def _show_guided_demo() -> None:
             "A fault now affects one service, and connected metrics move with it. "
             "The chart shows observations only; no cause is revealed."
         )
+        standardize = _timeline_scale_checkbox("guided_timeline_standardize")
         st.plotly_chart(
-            _metric_plot(incident, None, "Incident metrics", line_color=INK),
+            _metric_plot(
+                incident,
+                None,
+                "Incident metrics",
+                line_color=INK,
+                standardize=standardize,
+            ),
             width="stretch",
         )
         before = normal.loc[:, NODES].mean()
@@ -948,8 +997,13 @@ def _show_guided_demo() -> None:
                 f"alarm confirmed at {result['alarm_time']}"
             )
             st.metric("Severity vs. healthy threshold", f"{result['severity']:.2f}×")
+            standardize = _timeline_scale_checkbox("guided_timeline_standardize")
             st.plotly_chart(
-                _detection_plot(incident, result["incident_start"]),
+                _detection_plot(
+                    incident,
+                    result["incident_start"],
+                    standardize=standardize,
+                ),
                 width="stretch",
             )
         else:
@@ -1030,6 +1084,7 @@ def _show_guided_demo() -> None:
             counterfactual = engine.rank_counterfactual(incident, analysis_start)
             candidate = str(counterfactual.iloc[0]["node"])
             trace = engine.counterfactual_trace(incident, analysis_start, candidate)
+        standardize = _timeline_scale_checkbox("guided_timeline_standardize")
         figure = _timeline_figure(
             incident,
             NODES,
@@ -1038,6 +1093,7 @@ def _show_guided_demo() -> None:
             comparison=trace,
             comparison_label=f"if {candidate} fixed",
             series_color=INK,
+            standardize=standardize,
         )
         st.write(
             f"Remove **{candidate}**'s inferred incident noise and replay the graph. "
@@ -1221,6 +1277,7 @@ def _show_investigation() -> None:
         "Reveal simulated ground truth",
         help="Reveal the planted fault only after reviewing the model's evidence.",
     )
+    standardize = _timeline_scale_checkbox("investigation_timeline_standardize")
     st.metric("Time shown", int(visible["t"].iloc[-1]))
     st.plotly_chart(
         _detection_plot(
@@ -1228,6 +1285,7 @@ def _show_investigation() -> None:
             detection["incident_start"] if detection["has_incident"] else None,
             detection["alarm_time"] if detection["has_incident"] else None,
             truth_start=fault.start if reveal else None,
+            standardize=standardize,
         ),
         width="stretch",
     )
@@ -1394,11 +1452,16 @@ def _show_investigation() -> None:
         comparison=trace,
         comparison_label=f"if {intervention} fixed",
         series_color=INK,
+        standardize=standardize,
     )
     st.plotly_chart(observed_vs_cf, width="stretch")
 
 
-def _render_detection_result(frame: pd.DataFrame, result: Mapping[str, Any]) -> None:
+def _render_detection_result(
+    frame: pd.DataFrame,
+    result: Mapping[str, Any],
+    standardize: bool,
+) -> None:
     if result["has_incident"]:
         st.error(
             f"Problem detected · estimated start {result['incident_start']} · "
@@ -1409,7 +1472,12 @@ def _render_detection_result(frame: pd.DataFrame, result: Mapping[str, Any]) -> 
         st.success("No incident detected in this window.")
     st.caption(str(result["confidence_note"]))
     st.plotly_chart(
-        _detection_plot(frame, result["incident_start"]), width="stretch"
+        _detection_plot(
+            frame,
+            result["incident_start"],
+            standardize=standardize,
+        ),
+        width="stretch",
     )
 
     affected = result["affected_nodes"]
@@ -1458,6 +1526,7 @@ def _show_detection() -> None:
         "Detection is calibrated on healthy history. It assumes a representative, "
         "roughly stable baseline and a correct dependency graph; subtle faults may be missed."
     )
+    standardize = _timeline_scale_checkbox("detection_timeline_standardize")
     mode = st.radio(
         "Input mode",
         ["Upload CSV", "Quick snapshot", "Simulate with hidden start time"],
@@ -1532,7 +1601,7 @@ def _show_detection() -> None:
                     )
                     _, detector = _detection_model(healthy, target_false_alarm)
                     result = detector.diagnose(incident)
-                _render_detection_result(incident, result)
+                _render_detection_result(incident, result, standardize)
             except (ValueError, KeyError) as error:
                 st.error(f"Could not analyze the simulated incident: {error}")
         return
@@ -1590,7 +1659,7 @@ def _show_detection() -> None:
         with st.spinner("Calibrating from healthy history and detecting..."):
             _, detector = _detection_model(baseline, target_false_alarm)
             result = detector.diagnose(incident)
-        _render_detection_result(incident, result)
+        _render_detection_result(incident, result, standardize)
     except (ValueError, KeyError) as error:
         st.error(f"Could not analyze these CSV files: {error}")
 
