@@ -684,6 +684,17 @@ def _comparison_table(
         if series is not None
         else [title]
     )
+    display_labels = {
+        "causal_counterfactual": "Counterfactual",
+        "causal_local": "Causal local",
+        "loudest": "Loudest",
+        "most_upstream_anomalous": "Most upstream",
+        "random": "Random",
+    }
+    display_series_values = [
+        display_labels.get(value, value.replace("_", " ").title())
+        for value in series_values
+    ]
     rows: list[list[str]] = []
     fill_rows: list[list[str]] = []
     category_labels: list[str] = []
@@ -741,7 +752,10 @@ def _comparison_table(
         go.Table(
             columnwidth=[2.4, *([1.25] * len(series_values))],
             header=dict(
-                values=[category.replace("_", " ").title(), *series_values],
+                values=[
+                    category.replace("_", " ").title(),
+                    *display_series_values,
+                ],
                 fill_color="#EEEAE1",
                 align="left",
                 line=dict(color=RULE, width=1),
@@ -1749,8 +1763,8 @@ def _show_benchmark() -> None:
         width="stretch",
     )
     st.caption(
-        "Each row is a scenario family. Exact values are labeled; open circles are "
-        "simple baselines and filled circles are causal methods."
+        "Each row is a scenario family. Best values are marked with a star; "
+        "simple-baseline wins are called out in words."
     )
     _display_table(by_family, hide_index=True, width="stretch")
     for family in by_family["family"].drop_duplicates().tolist():
