@@ -22,6 +22,7 @@ from app.theme import (
     INK,
     MONO_FONT,
     MUTED,
+    PAPER,
     RULE,
     SIGNAL,
     SIGNAL_TEXT,
@@ -608,7 +609,7 @@ def _damage_figure(frame: pd.DataFrame, title: str) -> go.Figure:
     return figure
 
 
-def _benchmark_dots(
+def _comparison_table(
     frame: pd.DataFrame,
     category: str,
     value: str,
@@ -617,6 +618,8 @@ def _benchmark_dots(
 ) -> go.Figure:
     data = frame.copy()
     data[category] = data[category].astype(str)
+    if series is not None:
+        data[series] = data[series].astype(str)
     category_order = (
         data.groupby(category, sort=False)[value]
         .max()
@@ -624,218 +627,133 @@ def _benchmark_dots(
         .index.tolist()
     )
     series_values = (
-        data[series].astype(str).drop_duplicates().tolist()
+        data[series].drop_duplicates().tolist()
         if series is not None
-        else [None]
+        else [title]
     )
-    offsets = (
-        np.linspace(-0.48, 0.48, len(series_values))
-        if len(series_values) > 1
-        else [0.0]
-    )
-    figure = go.Figure()
-    for series_index, series_value in enumerate(series_values):
-        selected = (
-            data.loc[data[series].astype(str) == series_value]
-            if series is not None
-            else data
+    rows: list[list[str]] = []
+    fill_rows: list[list[str]] = []
+    category_labels: list[str] = []
+    baseline_methods = {"loudest", "most_upstream_anomalous", "random"}
+    for category_value in category_order:
+        category_rows = data.loc[data[category] == category_value]
+        score_map = {
+            str(row[series]): float(row[value])
+            for _, row in category_rows.iterrows()
+        } if series is not None else {title: float(category_rows[value].max())}
+        best_method = max(score_map, key=score_map.get)
+        baseline_wins = (
+            series is not None and best_method in baseline_methods
         )
-        xs: list[float] = []
-        ys: list[float] = []
-        labels: list[str] = []
-        hover_labels: list[str] = []
-        for category_index, category_value in enumerate(category_order):
-            rows = selected.loc[selected[category] == category_value]
-            if rows.empty:
+        category_labels.append(
+            f"{category_value} · simple baseline wins"
+            if baseline_wins
+            else category_value
+        )
+        row_values: list[str] = []
+        row_fills: list[str] = []
+        for method in series_values:
+            score = score_map.get(method)
+            if score is None:
+                row_values.append("—")
+                row_fills.append(PAPER)
                 continue
-            for row in rows.itertuples(index=False):
-                row_values = row._asdict()
-                score = float(row_values[value])
-                xs.append(score)
-                ys.append(category_index + float(offsets[series_index]))
-                labels.append(f"{score:.3f}")
-                hover_labels.append(
-                    f"{series_value}: {category_value}"
-                    if series is not None
-                    else category_value
+            is_best = method == best_method
+            row_values.append(f"★ {score:.2f}" if is_best else f"{score:.2f}")
+            shade = 0.08 + 0.18 * max(0.0, min(score, 1.0))
+            fill = tuple(
+                round(PAPER_CHANNEL * (1 - shade) + SIGNAL_CHANNEL * shade)
+                for PAPER_CHANNEL, SIGNAL_CHANNEL in zip(
+                    (244, 241, 234), (214, 64, 43)
                 )
-        figure.add_trace(
-            go.Scatter(
-                x=xs,
-                y=ys,
-                mode="markers+text",
-                name=str(series_value) if series_value is not None else title,
-                marker=dict(
-                    color=INK,
-                    size=8,
-                    symbol=(
-                        "circle-open"
-                        if series_value
-                        in ("loudest", "most_upstream_anomalous", "random")
-                        else "circle"
-                    ),
-                    line=dict(color=INK, width=1.3),
-                ),
-                text=labels,
-                textposition="middle right",
-                textfont=dict(family=MONO_FONT, size=11, color=INK),
-                customdata=hover_labels,
-                cliponaxis=False,
-                hovertemplate="%{customdata}<br>Value: %{x:.3f}<extra></extra>",
             )
+            row_fills.append(f"rgb({fill[0]}, {fill[1]}, {fill[2]})")
+        rows.append(row_values)
+        fill_rows.append(row_fills)
+    values = [
+        category_labels,
+        *[
+            [rows[row][column] for row in range(len(rows))]
+            for column in range(len(series_values))
+        ],
+    ]
+    fill_colors = [
+        [PAPER] * len(category_labels),
+        *[
+            [fill_rows[row][column] for row in range(len(fill_rows))]
+            for column in range(len(series_values))
+        ],
+    ]
+    figure = go.Figure(
+        go.Table(
+            columnwidth=[2.4, *([1.25] * len(series_values))],
+            header=dict(
+                values=[category.replace("_", " ").title(), *series_values],
+                fill_color="#EEEAE1",
+                align="left",
+                line=dict(color=RULE, width=1),
+                font=dict(family=MONO_FONT, size=13, color=INK),
+            ),
+            cells=dict(
+                values=values,
+                fill_color=fill_colors,
+                align="left",
+                line=dict(color=RULE, width=1),
+                font=dict(family=MONO_FONT, size=13, color=INK),
+                height=34,
+            ),
         )
+    )
     figure.update_layout(
         title=title,
-        height=max(400, 68 * len(category_order) + 165),
-        showlegend=series is not None,
-        legend=dict(orientation="h", y=1.02, x=1, xanchor="right"),
-        margin=dict(l=36, r=68, t=76, b=40),
-    )
-    figure.update_xaxes(
-        title=value.replace("_", " ").title(),
-        range=[0, 1.2],
-        tickvals=[0, 0.25, 0.5, 0.75, 1],
-        tickformat=".0%",
-    )
-    figure.update_yaxes(
-        title=None,
-        tickmode="array",
-        tickvals=list(range(len(category_order))),
-        ticktext=category_order,
-        range=[len(category_order) - 0.5, -0.5],
-        tickfont=dict(family=MONO_FONT, size=11, color=INK),
+        height=max(270, 34 * len(category_order) + 126),
+        margin=dict(l=24, r=24, t=74, b=28),
     )
     return figure
+
+
+def _benchmark_dots(
+    frame: pd.DataFrame,
+    category: str,
+    value: str,
+    title: str,
+    series: str | None = None,
+) -> go.Figure:
+    return _comparison_table(frame, category, value, title, series)
 
 
 def _small_multiple_detection(frame: pd.DataFrame, title: str) -> go.Figure:
-    families = sorted(frame["family"].astype(str).unique())
-    columns = min(3, max(1, len(families)))
-    rows = int(np.ceil(len(families) / columns))
-    figure = make_subplots(
-        rows=rows,
-        cols=columns,
-        subplot_titles=[family.replace("_", " ") for family in families],
-        shared_xaxes=True,
-        vertical_spacing=min(0.16, 0.38 / max(rows, 1)),
-        horizontal_spacing=0.09,
+    return _comparison_table(
+        frame,
+        "category",
+        "detection_rate",
+        title,
+        series="family",
     )
-    for index, family in enumerate(families):
-        row, col = divmod(index, columns)
-        row += 1
-        col += 1
-        data = frame.loc[frame["family"].astype(str) == family].copy()
-        data = data.sort_values("category", ignore_index=True)
-        categories = data["category"].astype(str).tolist()
-        values = data["detection_rate"].astype(float).tolist()
-        figure.add_trace(
-            go.Scatter(
-                x=values,
-                y=list(range(len(categories))),
-                mode="markers+text",
-                marker=dict(color=INK, size=10),
-                text=[f"{value:.3f}" for value in values],
-                textposition="middle right",
-                textfont=dict(family=MONO_FONT, size=11, color=INK),
-                customdata=categories,
-                cliponaxis=False,
-                showlegend=False,
-                hovertemplate="%{customdata}<br>Detection rate: %{x:.3f}<extra></extra>",
-            ),
-            row=row,
-            col=col,
-        )
-        figure.update_yaxes(
-            tickmode="array",
-            tickvals=list(range(len(categories))),
-            ticktext=categories,
-            autorange="reversed",
-            tickfont=dict(family=MONO_FONT, size=11, color=INK),
-            row=row,
-            col=col,
-        )
-    figure.update_xaxes(
-        range=[0, 1.18],
-        tickvals=[0, 0.5, 1],
-        tickformat=".0%",
-        showgrid=True,
-        gridcolor=RULE,
-    )
-    figure.update_layout(
-        title=title,
-        height=max(540, rows * 210 + 115),
-        margin=dict(l=70, r=24, t=84, b=38),
-        showlegend=False,
-    )
-    return figure
 
 
 def _small_multiple_robustness(frame: pd.DataFrame) -> go.Figure:
-    families = sorted(frame["family"].astype(str).unique())
-    figure = make_subplots(
-        rows=1,
-        cols=max(1, len(families)),
-        subplot_titles=[family.replace("_", " ") for family in families],
-        shared_xaxes=True,
-        horizontal_spacing=0.12,
+    data = frame.melt(
+        id_vars=["family", "graph"],
+        value_vars=["top1_accuracy", "top3_accuracy"],
+        var_name="metric",
+        value_name="accuracy",
     )
-    offsets = {"top1_accuracy": -0.12, "top3_accuracy": 0.12}
-    for index, family in enumerate(families, start=1):
-        data = frame.loc[frame["family"].astype(str) == family].copy()
-        data["graph_label"] = data["graph"].astype(str).str.replace("_", " ")
-        graphs = data["graph_label"].tolist()
-        for metric, symbol, label in (
-            ("top1_accuracy", "circle", "Top-1"),
-            ("top3_accuracy", "diamond", "Top-3"),
-        ):
-            values = data[metric].astype(float).tolist()
-            figure.add_trace(
-                go.Scatter(
-                    x=values,
-                    y=[row + offsets[metric] for row in range(len(graphs))],
-                    mode="markers+text",
-                    name=label,
-                    marker=dict(
-                        color=INK,
-                        size=8,
-                        symbol=symbol,
-                        line=dict(color=INK, width=1),
-                    ),
-                    text=[f"{value:.3f}" for value in values],
-                    textposition="middle right",
-                    textfont=dict(family=MONO_FONT, size=11, color=INK),
-                    customdata=graphs,
-                    cliponaxis=False,
-                    showlegend=index == 1,
-                    hovertemplate="%{customdata}<br>" + label + ": %{x:.3f}<extra></extra>",
-                ),
-                row=1,
-                col=index,
-            )
-        figure.update_yaxes(
-            tickmode="array",
-            tickvals=list(range(len(graphs))),
-            ticktext=graphs,
-            autorange="reversed",
-            tickfont=dict(family=MONO_FONT, size=11, color=INK),
-            row=1,
-            col=index,
+    data["graph"] = data["graph"].astype(str).str.replace("_", " ")
+    data["family_metric"] = (
+        data["family"].astype(str).str.replace("_", " ")
+        + " · "
+        + data["metric"].map(
+            {"top1_accuracy": "Top-1", "top3_accuracy": "Top-3"}
         )
-    figure.update_xaxes(
-        range=[0, 1.25],
-        tickvals=[0, 0.5, 1],
-        tickformat=".0%",
-        showgrid=True,
-        gridcolor=RULE,
     )
-    figure.update_layout(
-        title="Counterfactual robustness to graph changes",
-        height=390,
-        showlegend=True,
-        legend=dict(orientation="h", y=1.05, x=1, xanchor="right"),
-        margin=dict(l=28, r=24, t=94, b=38),
+    return _comparison_table(
+        data,
+        "graph",
+        "accuracy",
+        "Counterfactual robustness to graph changes",
+        series="family_metric",
     )
-    return figure
 
 
 @st.cache_data
