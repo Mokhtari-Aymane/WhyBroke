@@ -565,7 +565,7 @@ def _graph_figure(
             customdata=colors,
             hovertemplate="%{text}<br>Blame score: %{customdata:.3f}<extra></extra>",
             marker=dict(
-                size=[23 + 15 * np.sqrt(score) for score in normalized_scores],
+                size=[26 + 16 * np.sqrt(score) for score in normalized_scores],
                 color=normalized_scores,
                 colorscale=list(BLAME_SCALE),
                 cmin=0,
@@ -603,18 +603,23 @@ def _graph_figure(
         else INK
         for node in nodes
     ]
-    figure.add_trace(
-        go.Scatter(
-            x=[positions[node][0] for node in nodes],
-            y=[positions[node][1] for node in nodes],
-            mode="text",
-            text=label_text,
-            textposition="bottom center",
-            textfont=dict(family=MONO_FONT, size=12, color=label_colors),
-            hoverinfo="skip",
-            showlegend=False,
+    for node, label, color in zip(nodes, label_text, label_colors):
+        x_position, y_position = positions[node]
+        outgoing_downward = any(
+            positions[child][1] < y_position
+            for parent, child in graph.edges
+            if parent == node
         )
-    )
+        figure.add_annotation(
+            x=x_position,
+            y=y_position,
+            text=label,
+            yshift=32 if outgoing_downward else -32,
+            xanchor="center",
+            yanchor="bottom" if outgoing_downward else "top",
+            showarrow=False,
+            font=dict(family=MONO_FONT, size=12, color=color),
+        )
     max_x = max((position[0] for position in positions.values()), default=1.0)
     min_y = min((position[1] for position in positions.values()), default=0.0)
     max_y = max((position[1] for position in positions.values()), default=1.0)
