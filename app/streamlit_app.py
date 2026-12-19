@@ -255,11 +255,11 @@ def _display_table(frame: pd.DataFrame | Any, **kwargs: Any) -> None:
         return
     frame = frame.dropna(axis=1, how="all")
     numeric_columns = frame.select_dtypes(include=[np.number]).columns
-    column_config = {
-        column: st.column_config.NumberColumn(format="%.2f")
-        for column in numeric_columns
-    }
-    st.dataframe(frame, column_config=column_config, **kwargs)
+    for column in numeric_columns:
+        frame[column] = frame[column].map(
+            lambda value: f"{value:.2f}" if pd.notna(value) else "—"
+        )
+    st.dataframe(frame.fillna("—"), **kwargs)
 
 
 def _metric_plot(
