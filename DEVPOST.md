@@ -101,6 +101,20 @@ Python, NumPy, pandas, scikit-learn, NetworkX, Plotly, Streamlit, and pytest.
 
 AI, Agentic Systems, Cybersecurity & Dev Tools
 
+## Links
+
+- Code: [your GitHub URL]
+- Live demo: [your Streamlit URL]
+- Video: [your YouTube URL]
+
+## Team
+
+Aymane Mokhtari, Mouad Es-sadki
+
+## Related work
+
+Salesforce's PyRCA and DoWhy's root-cause tools already offer causal root-cause analysis. WhyBroke is a small, transparent, simulated implementation with an honest evaluation, not a new invention. Causal AI appears in Gartner's 2026 Hype Cycle for AI with a 5 to 10 year horizon (text mention only).
+
 ## AI tools used
 
 An AI coding assistant (GitHub Copilot) assisted with implementation and documentation.

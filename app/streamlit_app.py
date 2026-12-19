@@ -2208,7 +2208,7 @@ def _show_about() -> None:
         *Calibration* compares a score with a healthy-history reference.
         *CUSUM* accumulates evidence of sustained change over time.
 
-        **Related work:** Microsoft's PyRCA provides root-cause analysis methods and
+        **Related work:** Salesforce's PyRCA provides root-cause analysis methods and
         tooling; DoWhy's graph-causal-model tools include root-cause analysis
         workflows; and academic causal-RCA research studies structural and
         counterfactual diagnosis. WhyBroke is an independent, small simulated demo,
