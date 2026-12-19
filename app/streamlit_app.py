@@ -253,6 +253,7 @@ def _display_table(frame: pd.DataFrame | Any, **kwargs: Any) -> None:
         frame = frame.format(precision=2)
         st.dataframe(frame, **kwargs)
         return
+    frame = frame.dropna(axis=1, how="all")
     numeric_columns = frame.select_dtypes(include=[np.number]).columns
     column_config = {
         column: st.column_config.NumberColumn(format="%.2f")
