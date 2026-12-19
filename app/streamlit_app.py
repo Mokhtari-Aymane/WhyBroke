@@ -729,11 +729,11 @@ def _comparison_table(
                 continue
             is_best = method == best_method
             row_values.append(f"★ {score:.2f}" if is_best else f"{score:.2f}")
-            shade = 0.08 + 0.18 * max(0.0, min(score, 1.0))
+            shade = max(0.0, min((score - 0.5) / 0.5, 1.0))
             fill = tuple(
-                round(PAPER_CHANNEL * (1 - shade) + SIGNAL_CHANNEL * shade)
-                for PAPER_CHANNEL, SIGNAL_CHANNEL in zip(
-                    (244, 241, 234), (214, 64, 43)
+                round(LOW_CHANNEL * (1 - shade) + SLATE_CHANNEL * shade)
+                for LOW_CHANNEL, SLATE_CHANNEL in zip(
+                    (235, 242, 246), (47, 93, 124)
                 )
             )
             row_fills.append(f"rgb({fill[0]}, {fill[1]}, {fill[2]})")
