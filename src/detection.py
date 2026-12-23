@@ -7,9 +7,21 @@ from typing import Any, Mapping
 import numpy as np
 import pandas as pd
 
-from .engine import CausalRCA
+from .engine import CausalRCA, window_mean_threshold
 
 _VARIANCE_MIN_CONSECUTIVE = 3
+RECOMMENDED_HEALTHY_ROWS = 200
+
+
+def short_baseline_warning(healthy_rows: int) -> str | None:
+    """Warn when a healthy baseline is too short for trustworthy thresholds."""
+    if healthy_rows >= RECOMMENDED_HEALTHY_ROWS:
+        return None
+    return (
+        f"The healthy baseline has only {healthy_rows} rows. Use at least "
+        f"{RECOMMENDED_HEALTHY_ROWS}: shorter baselines often raise false alarms, "
+        "so treat any alarm and ranking below as unreliable."
+    )
 
 
 class IncidentDetector:
@@ -93,6 +105,7 @@ class IncidentDetector:
             node: float(np.quantile(healthy_z[node].to_numpy() ** 2, 0.99, method="higher"))
             for node in self.engine.nodes
         }
+        self.healthy_node_z2 = healthy_z.pow(2)
         self.calibration_rows = len(calibration)
         self.fitted = True
         return self
@@ -246,7 +259,10 @@ class IncidentDetector:
         affected = [
             node
             for node in self.engine.nodes
-            if node_mean_z2[node] > self.node_thresholds[node]
+            if node_mean_z2[node]
+            > window_mean_threshold(
+                self.healthy_node_z2[node].to_numpy(), len(incident_scores)
+            )
         ]
         first_change_time: dict[str, Any] = {}
         for node in affected:
@@ -344,10 +360,17 @@ class IncidentDetector:
         }
 
     def _confidence_note(self) -> str:
+        resolution = ""
+        if self.target_false_alarm < 1.0 / self.calibration_rows:
+            resolution = (
+                f" That many rows cannot resolve rates below 1 in "
+                f"{self.calibration_rows}, so the highest healthy score is the "
+                "threshold and lower targets change nothing."
+            )
         return (
             f"Heuristic alarm calibrated on {self.calibration_rows} held-out healthy "
             "rows. It assumes a representative, roughly stable baseline and a correct "
-            "dependency graph; subtle faults may be missed."
+            f"dependency graph; subtle faults may be missed.{resolution}"
         )
 
     @staticmethod

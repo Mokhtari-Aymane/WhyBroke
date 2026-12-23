@@ -181,3 +181,83 @@ def test_your_data_upload_produces_a_downloadable_incident_report() -> None:
         for item in app.get("download_button")
     )
     assert not app.exception
+
+
+def _analyzed_sample_app(healthy: bytes | None = None) -> AppTest:
+    sample_dir = APP_PATH.parents[1] / "data" / "samples"
+    app = AppTest.from_file(str(APP_PATH), default_timeout=45).run()
+    app.sidebar.radio[0].set_value("Your data").run()
+    for index, filename in enumerate(("healthy.csv", "incident.csv", "edges.csv")):
+        content = (sample_dir / filename).read_bytes()
+        if filename == "healthy.csv" and healthy is not None:
+            content = healthy
+        app.file_uploader[index].set_value((filename, content, "text/csv"))
+    app.run()
+    app.button[0].click().run()
+    assert not app.exception
+    return app
+
+
+def test_your_data_results_survive_reruns_until_the_inputs_change() -> None:
+    app = _analyzed_sample_app()
+    assert any("development-calibrated" in item.value for item in app.caption)
+
+    app.run()
+    assert any(item.value == "Counterfactual ranking" for item in app.subheader)
+
+    app.radio[0].set_value("Learn graph from my causal order").run()
+    assert not any(item.value == "Counterfactual ranking" for item in app.subheader)
+    assert not app.exception
+
+
+def test_your_data_warns_about_a_short_baseline() -> None:
+    path = APP_PATH.parents[1] / "data" / "samples" / "healthy.csv"
+    short = b"".join(path.read_bytes().splitlines(keepends=True)[:41])
+
+    app = _analyzed_sample_app(healthy=short)
+
+    assert any("only 40 rows" in item.value for item in app.warning)
+
+
+def test_detection_modes_keep_results_across_reruns() -> None:
+    samples = APP_PATH.parents[1] / "data" / "samples"
+    app = AppTest.from_file(str(APP_PATH), default_timeout=45).run()
+    app.sidebar.radio[0].set_value("Detect from your data").run()
+
+    app.file_uploader[0].set_value(
+        ("incident.csv", (samples / "incident.csv").read_bytes(), "text/csv")
+    )
+    app.button[0].click().run()
+    assert any("Problem detected" in item.value for item in app.error)
+    assert any("only 180 rows" in item.value for item in app.warning)
+    app.checkbox[0].uncheck().run()
+    assert any("Problem detected" in item.value for item in app.error)
+
+    app.radio[0].set_value("Simulate with hidden start time").run()
+    app.button[0].click().run()
+    app.checkbox[0].check().run()
+    assert any("Causal root-cause ranking" == item.value for item in app.subheader)
+
+    app.radio[0].set_value("Quick snapshot").run()
+    assert not app.slider
+    app.button[0].click().run()
+    app.checkbox[0].uncheck().run()
+    assert any("Standardized residuals" == item.value for item in app.subheader)
+    assert not app.exception
+
+
+def test_comparison_table_stars_every_tied_method() -> None:
+    from app.streamlit_app import _comparison_table
+
+    frame = pd.DataFrame(
+        {
+            "family": ["standard"] * 3,
+            "method": ["causal_counterfactual", "loudest", "most_upstream_anomalous"],
+            "top1_accuracy": [1.0, 0.9, 1.0],
+        }
+    )
+    cells = _comparison_table(
+        frame, "family", "top1_accuracy", "Accuracy", series="method"
+    ).data[0].cells.values
+
+    assert [column[0] for column in cells] == ["standard", "★ 1.00", "0.90", "★ 1.00"]

@@ -1,0 +1,195 @@
+1
+00:00:00,600 --> 00:00:01,390
+When a system breaks,
+
+2
+00:00:01,870 --> 00:00:03,650
+every dashboard turns red at once.
+
+3
+00:00:04,560 --> 00:00:06,130
+The loudest alert gets the blame,
+
+4
+00:00:06,470 --> 00:00:07,890
+but it's often just a symptom.
+
+5
+00:00:09,140 --> 00:00:12,200
+WhyBroke helps find what actually started it.
+
+6
+00:00:13,450 --> 00:00:15,210
+Here are eight metrics from
+
+7
+00:00:15,210 --> 00:00:16,590
+a simulated web service.
+
+8
+00:00:17,190 --> 00:00:19,950
+WhyBroke learns how each one normally behaves,
+
+9
+00:00:20,600 --> 00:00:22,230
+given the services that feed it.
+
+10
+00:00:23,480 --> 00:00:24,650
+Now something fails.
+
+11
+00:00:25,150 --> 00:00:26,570
+Several metrics move together,
+
+12
+00:00:26,570 --> 00:00:28,730
+and it's hard to tell cause from effect.
+
+13
+00:00:29,980 --> 00:00:31,060
+WhyBroke compares the
+
+14
+00:00:31,060 --> 00:00:32,560
+incident with healthy history,
+
+15
+00:00:33,100 --> 00:00:34,840
+raises an alarm, and estimates
+
+16
+00:00:34,840 --> 00:00:36,240
+when the problem began.
+
+17
+00:00:37,490 --> 00:00:39,540
+The loudest metric points to the API.
+
+18
+00:00:40,380 --> 00:00:41,800
+WhyBroke points to the gateway,
+
+19
+00:00:41,800 --> 00:00:43,880
+and shows how the damage spread
+
+20
+00:00:44,080 --> 00:00:45,420
+through the dependency graph.
+
+21
+00:00:46,090 --> 00:00:47,620
+We chose this example because
+
+22
+00:00:47,620 --> 00:00:49,360
+the loudest metric gets it wrong.
+
+23
+00:00:50,610 --> 00:00:51,350
+Next, we ask:
+
+24
+00:00:51,890 --> 00:00:53,810
+what if the gateway had behaved normally?
+
+25
+00:00:55,060 --> 00:00:57,190
+The dashed lines show the model's estimate.
+
+26
+00:00:57,850 --> 00:00:58,890
+In this simulation,
+
+27
+00:00:59,480 --> 00:01:01,690
+the gateway really was the planted cause.
+
+28
+00:01:02,940 --> 00:01:04,750
+We tested nine types of incident,
+
+29
+00:01:05,190 --> 00:01:06,990
+with five hundred simulations each.
+
+30
+00:01:07,760 --> 00:01:10,030
+When a relationship between services changes,
+
+31
+00:01:10,750 --> 00:01:12,570
+WhyBroke ranks the true cause first
+
+32
+00:01:12,950 --> 00:01:14,330
+ninety-six percent of the time,
+
+33
+00:01:14,980 --> 00:01:16,670
+against fifty percent for the
+
+34
+00:01:16,670 --> 00:01:18,210
+loudest-metric and upstream rules.
+
+35
+00:01:19,110 --> 00:01:21,130
+But no method wins everywhere:
+
+36
+00:01:21,450 --> 00:01:23,210
+the simple upstream rule narrowly
+
+37
+00:01:23,210 --> 00:01:24,710
+wins on amplified faults.
+
+38
+00:01:25,960 --> 00:01:26,920
+Detection is harder.
+
+39
+00:01:27,400 --> 00:01:28,820
+We catch ninety-five percent
+
+40
+00:01:28,820 --> 00:01:30,020
+of standard incidents,
+
+41
+00:01:30,400 --> 00:01:32,900
+but only twenty-eight percent of subtle ones.
+
+42
+00:01:34,150 --> 00:01:35,970
+And these are simulations with a known graph,
+
+43
+00:01:36,290 --> 00:01:38,590
+so treat the results as hypotheses,
+
+44
+00:01:38,950 --> 00:01:39,430
+not proof.
+
+45
+00:01:40,680 --> 00:01:43,020
+You can also upload your own metrics
+
+46
+00:01:43,020 --> 00:01:45,140
+and download an incident report.
+
+47
+00:01:46,340 --> 00:01:46,640
+WhyBroke:
+
+48
+00:01:47,140 --> 00:01:48,120
+don't just find what's loud.
+
+49
+00:01:48,820 --> 00:01:49,460
+Find what broke.

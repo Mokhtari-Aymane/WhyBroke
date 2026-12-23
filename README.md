@@ -63,7 +63,9 @@ filled; warning counts are exposed. Healthy counterfactual baselines use only th
 their scale does not grow with window length. Causal local asks which node is abnormal
 given its parents; calibrated counterfactual asks which node best explains downstream
 damage. They are complementary. `src/detection.py` calibrates residual and spread
-CUSUMs from healthy history. Graph discovery uses LassoCV when an order is supplied.
+CUSUMs from healthy history; use at least 200 healthy rows, because shorter baselines
+often raise false alarms. Graph discovery standardizes each metric and uses LassoCV
+when an order is supplied, so the result does not depend on metric units.
 Counterfactual baselines use overlapping 300-row windows at stride 50 from the last
 25% of healthy history; both baseline and incident scores are per-row means.
 
@@ -116,8 +118,9 @@ streamlit run app\streamlit_app.py
 The full evaluation uses held-out seeds 2000-2499 (500 scenarios per family), 300
 healthy windows per family for false alarms, and 200 graph-robustness scenarios per
 graph variant. `--quick` runs 100 scenarios per family. Committed development
-calibration files are reused by default; `--refresh-development` regenerates
-development ranking and healthy-only detector thresholds. Results are saved under
+calibration files are reused by default and any missing ones are computed;
+`--refresh-development` regenerates all of them. `--detection-only` writes separate
+`detection_only*.csv` files that the app does not read. Results are saved under
 `results\`; the app reads these CSVs at runtime.
 
 ## Held-out ranking results
@@ -164,7 +167,7 @@ and [`confidence_reliability.csv`](results/confidence_reliability.csv).
 
 Graph robustness uses 200 scenarios per variant for standard and subtle-amplified.
 Standard counterfactual top-1 is 1.000 with the learned graph and all 10/20/30%
-perturbations. Subtle-amplified ranges from 0.805 to 0.885 top-1 (0.885 with the
+perturbations. Subtle-amplified ranges from 0.805 to 0.895 top-1 (0.895 with the
 learned graph). See [`robustness.csv`](results/robustness.csv).
 
 ## Detection results

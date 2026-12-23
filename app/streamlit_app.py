@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 import sys
 from typing import Any, Literal, Mapping
@@ -30,7 +31,11 @@ from app.theme import (
     build_css,
 )
 from src.baselines import rank_loudest
-from src.detection import IncidentDetector
+from src.detection import (
+    RECOMMENDED_HEALTHY_ROWS,
+    IncidentDetector,
+    short_baseline_warning,
+)
 from src.discovery import learn_graph
 from src.engine import CausalRCA
 from src.io_utils import load_metrics_csv, validate_metrics_frame
@@ -52,6 +57,21 @@ def _page_guide(instructions: str) -> None:
 def _page_header(title: str, summary: str) -> None:
     st.title(title)
     st.caption(summary)
+
+
+def _file_digest(file: Any | None) -> str | None:
+    return None if file is None else hashlib.sha256(file.getvalue()).hexdigest()
+
+
+def _store_result(key: str, inputs: tuple[Any, ...], result: Any) -> None:
+    """Keep a result across reruns, tied to the inputs that produced it."""
+    st.session_state[key] = (inputs, result)
+
+
+def _stored_result(key: str, inputs: tuple[Any, ...]) -> Any | None:
+    """Return the stored result unless the inputs have changed since."""
+    saved_inputs, result = st.session_state.get(key, (None, None))
+    return result if saved_inputs == inputs else None
 
 
 def _timeline_scale_checkbox(key: str) -> bool:
@@ -113,8 +133,8 @@ def _snapshot_defaults() -> dict[str, float]:
 @st.cache_data
 def _download_templates() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     scm = ServiceSCM()
-    healthy = scm.sample(20, np.random.default_rng(77))
-    incident = scm.sample(20, np.random.default_rng(78))
+    healthy = scm.sample(2 * RECOMMENDED_HEALTHY_ROWS, np.random.default_rng(77))
+    incident = scm.sample(100, np.random.default_rng(78))
     edges = pd.DataFrame(list(scm.graph.edges), columns=["parent", "child"])
     order = pd.DataFrame(
         {"position": range(1, len(scm.order) + 1), "node": scm.order}
@@ -703,6 +723,7 @@ def _comparison_table(
     ]
     rows: list[list[str]] = []
     fill_rows: list[list[str]] = []
+    text_rows: list[list[str]] = []
     category_labels: list[str] = []
     baseline_methods = {"loudest", "most_upstream_anomalous", "random"}
     for category_value in category_order:
@@ -711,10 +732,13 @@ def _comparison_table(
             str(row[series]): float(row[value])
             for _, row in category_rows.iterrows()
         } if series is not None else {title: float(category_rows[value].max())}
-        best_method = max(score_map, key=score_map.get)
-        baseline_wins = (
-            series is not None and best_method in baseline_methods
-        )
+        best_score = max(score_map.values())
+        best_methods = {
+            method
+            for method, score in score_map.items()
+            if np.isclose(score, best_score, rtol=0.0, atol=1e-9)
+        }
+        baseline_wins = series is not None and best_methods <= baseline_methods
         category_labels.append(
             f"{category_value} · simple baseline wins"
             if baseline_wins
@@ -722,13 +746,15 @@ def _comparison_table(
         )
         row_values: list[str] = []
         row_fills: list[str] = []
+        row_text: list[str] = []
         for method in series_values:
             score = score_map.get(method)
             if score is None:
                 row_values.append("—")
                 row_fills.append(PAPER)
+                row_text.append(INK)
                 continue
-            is_best = method == best_method
+            is_best = method in best_methods
             row_values.append(f"★ {score:.2f}" if is_best else f"{score:.2f}")
             shade = max(0.0, min((score - 0.5) / 0.5, 1.0))
             fill = tuple(
@@ -738,8 +764,10 @@ def _comparison_table(
                 )
             )
             row_fills.append(f"rgb({fill[0]}, {fill[1]}, {fill[2]})")
+            row_text.append("#FFFFFF" if shade > 0.6 else INK)
         rows.append(row_values)
         fill_rows.append(row_fills)
+        text_rows.append(row_text)
     values = [
         category_labels,
         *[
@@ -751,6 +779,13 @@ def _comparison_table(
         [PAPER] * len(category_labels),
         *[
             [fill_rows[row][column] for row in range(len(fill_rows))]
+            for column in range(len(series_values))
+        ],
+    ]
+    text_colors = [
+        [INK] * len(category_labels),
+        *[
+            [text_rows[row][column] for row in range(len(text_rows))]
             for column in range(len(series_values))
         ],
     ]
@@ -772,7 +807,7 @@ def _comparison_table(
                 fill_color=fill_colors,
                 align="left",
                 line=dict(color=RULE, width=1),
-                font=dict(family=MONO_FONT, size=13, color=INK),
+                font=dict(family=MONO_FONT, size=13, color=text_colors),
                 height=34,
             ),
         )
@@ -1419,7 +1454,8 @@ def _show_investigation() -> None:
     with st.expander("Check whether more than one cause is plausible"):
         st.caption(
             "The engine removes one candidate at a time and stops when the remaining "
-            "anomaly falls below its healthy-history threshold."
+            "anomaly is near its healthy level or at most 10% of the original excess. "
+            "Later candidates can reflect model error, so read them as tentative."
         )
         if st.button("Check for additional causes", key="check_sequential_causes"):
             with st.spinner("Testing sequential counterfactual removals..."):
@@ -1438,8 +1474,7 @@ def _show_investigation() -> None:
                 )
             elif sequential_results:
                 st.info(
-                    "One candidate reduced the remaining anomaly below the "
-                    "healthy threshold."
+                    "Removing one candidate accounts for nearly all of the anomaly."
                 )
                 _display_table(
                     pd.DataFrame(sequential_results),
@@ -1531,6 +1566,57 @@ def _render_detection_result(
         st.info(str(result["explanation"]))
 
 
+def _render_snapshot_result(result: Mapping[str, Any]) -> None:
+    if result["has_anomaly"]:
+        st.warning(
+            "Potential anomaly in this single reading: "
+            + ", ".join(result["affected_nodes"])
+        )
+    else:
+        st.success("No per-metric threshold was exceeded in this single reading.")
+    st.caption(result["confidence_note"])
+    st.subheader("Standardized residuals")
+    _display_table(result["z_scores"], hide_index=True, width="stretch")
+    st.subheader("Local anomaly ranking")
+    _display_table(
+        _ranking_style(result["ranking"]), hide_index=True, width="stretch"
+    )
+
+
+def _detect_uploaded_incident(
+    incident_file: Any,
+    baseline_file: Any | None,
+    baseline_percent: int,
+    target_false_alarm: float,
+) -> tuple[pd.DataFrame, dict[str, Any], list[str], str | None]:
+    """Return the incident, its diagnosis, any warnings, and a baseline note."""
+    incident, warnings = load_metrics_csv(incident_file, NODES, "Incident CSV")
+    baseline_note = None
+    if baseline_file is not None:
+        baseline, baseline_warnings = load_metrics_csv(
+            baseline_file, NODES, "Baseline CSV"
+        )
+        warnings = warnings + baseline_warnings
+    else:
+        baseline_rows = int(len(incident) * baseline_percent / 100)
+        if baseline_rows < 8:
+            raise ValueError(
+                "The selected baseline fraction must contain at least 8 rows."
+            )
+        baseline = incident.iloc[:baseline_rows].copy()
+        baseline_note = (
+            f"Calibrating from the first {baseline_rows} rows "
+            f"({baseline_percent}% of the incident CSV)."
+        )
+    short_baseline = short_baseline_warning(len(baseline))
+    if short_baseline:
+        warnings = [*warnings, short_baseline]
+    with st.spinner("Calibrating from healthy history and detecting..."):
+        _, detector = _detection_model(baseline, target_false_alarm)
+        result = detector.diagnose(incident)
+    return incident, result, warnings, baseline_note
+
+
 def _show_detection() -> None:
     _page_header(
         "Detect from your data",
@@ -1552,16 +1638,6 @@ def _show_detection() -> None:
         ["Upload CSV", "Quick snapshot", "Simulate with hidden start time"],
         horizontal=True,
     )
-    target_false_alarm = st.slider(
-        "Target false-alarm rate",
-        min_value=0.0001,
-        max_value=0.05,
-        value=0.001,
-        step=0.0001,
-        format="%.4f",
-        help="Sets empirical healthy-score quantiles; this is a calibration target, not a guarantee.",
-    )
-
     if mode == "Quick snapshot":
         defaults = _snapshot_defaults()
         with st.form("snapshot_form"):
@@ -1577,32 +1653,32 @@ def _show_detection() -> None:
                         key=f"snapshot_{node}",
                     )
             submitted = st.form_submit_button("Score this snapshot")
+        inputs = tuple(row.values())
         if submitted:
+            st.session_state.pop("snapshot_result", None)
             try:
-                healthy = _default_healthy_data()
-                _, detector = _detection_model(healthy, target_false_alarm)
-                result = detector.snapshot_scores(row)
-                if result["has_anomaly"]:
-                    st.warning(
-                        "Potential anomaly in this single reading: "
-                        + ", ".join(result["affected_nodes"])
-                    )
-                else:
-                    st.success(
-                        "No per-metric threshold was exceeded in this single reading."
-                    )
-                st.caption(result["confidence_note"])
-                st.subheader("Standardized residuals")
-                _display_table(result["z_scores"], hide_index=True, width="stretch")
-                st.subheader("Local anomaly ranking")
-                _display_table(
-                    _ranking_style(result["ranking"]),
-                    hide_index=True,
-                    width="stretch",
-                )
+                _, detector = _detection_model(_default_healthy_data(), 0.001)
+                _store_result("snapshot_result", inputs, detector.snapshot_scores(row))
             except (ValueError, KeyError) as error:
                 st.error(f"Could not score this snapshot: {error}")
+        result = _stored_result("snapshot_result", inputs)
+        if result is not None:
+            _render_snapshot_result(result)
         return
+
+    target_false_alarm = st.slider(
+        "Target false-alarm rate",
+        min_value=0.002,
+        max_value=0.05,
+        value=0.002,
+        step=0.001,
+        format="%.3f",
+        help=(
+            "Sets empirical healthy-score quantiles; this is a calibration target, not "
+            "a guarantee. The last 25% of the baseline is used, so 2,000 healthy rows "
+            "can resolve rates down to 0.002 and shorter baselines less."
+        ),
+    )
 
     if mode == "Simulate with hidden start time":
         seed = int(st.number_input("Simulation seed", min_value=0, value=41, step=1))
@@ -1610,7 +1686,9 @@ def _show_detection() -> None:
             "A deterministic shift or variance fault is simulated; "
             "its start and cause are hidden."
         )
+        inputs = (seed, target_false_alarm)
         if st.button("Detect simulated incident", type="primary"):
+            st.session_state.pop("simulation_result", None)
             try:
                 with st.spinner("Simulating and checking the hidden-start incident..."):
                     hidden_start = int(
@@ -1620,10 +1698,16 @@ def _show_detection() -> None:
                         seed, fault_start=hidden_start
                     )
                     _, detector = _detection_model(healthy, target_false_alarm)
-                    result = detector.diagnose(incident)
-                _render_detection_result(incident, result, standardize)
+                    _store_result(
+                        "simulation_result",
+                        inputs,
+                        (incident, detector.diagnose(incident)),
+                    )
             except (ValueError, KeyError) as error:
                 st.error(f"Could not analyze the simulated incident: {error}")
+        stored = _stored_result("simulation_result", inputs)
+        if stored is not None:
+            _render_detection_result(*stored, standardize)
         return
 
     with st.form("incident_upload_form"):
@@ -1647,41 +1731,35 @@ def _show_detection() -> None:
                 step=5,
             )
         submitted = st.form_submit_button("Detect incident", type="primary")
-    if not submitted:
-        return
-    if incident_file is None:
-        st.error("Upload an incident CSV to continue.")
-        return
-
-    try:
-        incident, incident_warnings = load_metrics_csv(
-            incident_file, NODES, "Incident CSV"
-        )
-        for warning in incident_warnings:
+    inputs = (
+        _file_digest(incident_file),
+        _file_digest(baseline_file),
+        baseline_percent,
+        target_false_alarm,
+    )
+    if submitted:
+        st.session_state.pop("upload_result", None)
+        if incident_file is None:
+            st.error("Upload an incident CSV to continue.")
+            return
+        try:
+            _store_result(
+                "upload_result",
+                inputs,
+                _detect_uploaded_incident(
+                    incident_file, baseline_file, baseline_percent, target_false_alarm
+                ),
+            )
+        except (ValueError, KeyError) as error:
+            st.error(f"Could not analyze these CSV files: {error}")
+    stored = _stored_result("upload_result", inputs)
+    if stored is not None:
+        incident, result, warnings, baseline_note = stored
+        for warning in warnings:
             st.warning(warning)
-        if baseline_file is not None:
-            baseline, baseline_warnings = load_metrics_csv(
-                baseline_file, NODES, "Baseline CSV"
-            )
-            for warning in baseline_warnings:
-                st.warning(warning)
-        else:
-            baseline_rows = int(len(incident) * baseline_percent / 100)
-            if baseline_rows < 8:
-                raise ValueError(
-                    "The selected baseline fraction must contain at least 8 rows."
-                )
-            baseline = incident.iloc[:baseline_rows].copy()
-            st.info(
-                f"Calibrating from the first {baseline_rows} rows "
-                f"({baseline_percent}% of the incident CSV)."
-            )
-        with st.spinner("Calibrating from healthy history and detecting..."):
-            _, detector = _detection_model(baseline, target_false_alarm)
-            result = detector.diagnose(incident)
+        if baseline_note:
+            st.info(baseline_note)
         _render_detection_result(incident, result, standardize)
-    except (ValueError, KeyError) as error:
-        st.error(f"Could not analyze these CSV files: {error}")
 
 
 def _show_benchmark() -> None:
@@ -1720,8 +1798,9 @@ def _show_benchmark() -> None:
     missing = [path.name for path in paths.values() if not path.exists()]
     if missing:
         st.warning(
-            "Benchmark files are missing. Run "
-            "`python scripts/run_benchmark.py` from the project folder first."
+            f"Benchmark files are missing. {', '.join(missing)}. Run "
+            "`python scripts/run_benchmark.py` from the project folder first; it "
+            "also computes any missing development results."
         )
         return
     summary = pd.read_csv(paths["summary"])
@@ -1769,7 +1848,7 @@ def _show_benchmark() -> None:
         width="stretch",
     )
     st.caption(
-        "Each row is a scenario family. Best values are marked with a star; "
+        "Each row is a scenario family. Best values, including ties, are starred; "
         "simple-baseline wins are called out in words."
     )
     _display_table(by_family, hide_index=True, width="stretch")
@@ -1777,7 +1856,10 @@ def _show_benchmark() -> None:
         family_results = by_family.loc[by_family["family"] == family].copy()
         if family_results.empty:
             continue
-        winner = family_results.loc[family_results["top1_accuracy"].idxmax()]
+        best_score = family_results["top1_accuracy"].max()
+        winners = family_results.loc[
+            np.isclose(family_results["top1_accuracy"], best_score), "method"
+        ].tolist()
         causal_rows = family_results.loc[
             family_results["method"].isin(
                 ["causal_local", "causal_counterfactual"]
@@ -1793,7 +1875,9 @@ def _show_benchmark() -> None:
             for _, row in causal_rows.iterrows()
         )
         st.caption(
-            f"Top-1 leader: {winner['method']} ({winner['top1_accuracy']:.3f}). "
+            f"{family.replace('_', ' ').title()} top-1 "
+            f"{'leader' if len(winners) == 1 else 'tie'}: "
+            f"{', '.join(winners)} ({best_score:.3f}). "
             f"Best simple baseline: {best_baseline['method']} "
             f"({best_baseline['top1_accuracy']:.3f}); causal methods: "
             f"{causal_summary}."
@@ -1944,6 +2028,171 @@ def _show_benchmark() -> None:
     _display_table(detection_start_ablation, hide_index=True, width="stretch")
 
 
+def _analyze_uploaded_data(
+    healthy_file: Any,
+    incident_file: Any,
+    mode: str,
+    edges_file: Any | None,
+    order_text: str,
+) -> dict[str, Any]:
+    """Validate the uploads, fit the model, and return everything the page shows."""
+    for file in (healthy_file, incident_file, edges_file):
+        if file is not None:
+            file.seek(0)
+    healthy_source = pd.read_csv(healthy_file)
+    incident_source = pd.read_csv(incident_file)
+    metrics = [column for column in healthy_source.columns if column != "t"]
+    if not metrics:
+        raise ValueError("Healthy CSV must contain at least one metric column.")
+    if set(metrics) != set(incident_source.columns) - {"t"}:
+        raise ValueError("Healthy and incident files must have matching metric columns.")
+    healthy, healthy_warnings = validate_metrics_frame(
+        healthy_source, metrics, "Healthy CSV"
+    )
+    incident, incident_warnings = validate_metrics_frame(
+        incident_source, metrics, "Incident CSV"
+    )
+    warnings = healthy_warnings + incident_warnings
+    short_baseline = short_baseline_warning(len(healthy))
+    if short_baseline:
+        warnings.append(short_baseline)
+    if mode == "Edge-list CSV":
+        if edges_file is None:
+            raise ValueError("Upload an edge-list CSV with parent and child columns.")
+        edges = pd.read_csv(edges_file)
+        if not {"parent", "child"}.issubset(edges.columns):
+            raise ValueError("Edge-list CSV must have `parent` and `child` columns.")
+        graph = nx.DiGraph()
+        graph.add_nodes_from(metrics)
+        for row in edges.itertuples(index=False):
+            parent = getattr(row, "parent", None)
+            child = getattr(row, "child", None)
+            if parent not in metrics or child not in metrics:
+                raise ValueError("Every edge endpoint must be a metric column.")
+            graph.add_edge(parent, child)
+        if not nx.is_directed_acyclic_graph(graph):
+            raise ValueError("The uploaded edges contain a cycle.")
+    else:
+        order = [item.strip() for item in order_text.split(",") if item.strip()]
+        if set(order) != set(metrics) or len(order) != len(metrics):
+            raise ValueError("Provide each metric exactly once in the causal order.")
+        graph = learn_graph(healthy, order)
+    with st.spinner("Fitting healthy mechanisms and checking for an incident..."):
+        engine, detector = _uploaded_model(
+            healthy, tuple(graph.nodes), tuple(graph.edges)
+        )
+        confidence_note = _apply_confidence_calibration(engine)
+        detection = detector.detect(incident)
+        incident_start = (
+            detection["incident_start"]
+            if detection["has_incident"]
+            else int(incident["t"].min())
+        )
+        local = engine.rank_local(incident, incident_start)
+        counterfactual = engine.rank_counterfactual(incident, incident_start)
+        confidence = engine.confidence(counterfactual)
+        damage, damage_sentence = engine.explain_damage(
+            incident, incident_start, str(counterfactual.iloc[0]["node"])
+        )
+    if damage.attrs.get("paths_truncated"):
+        warnings.append(
+            "The graph has many routes between metrics; only the first 10 causal "
+            "paths per metric are listed."
+        )
+    return {
+        "graph": graph,
+        "detection": detection,
+        "local": local,
+        "counterfactual": counterfactual,
+        "confidence": confidence,
+        "confidence_note": confidence_note,
+        "damage": damage,
+        "damage_sentence": damage_sentence,
+        "healthy_rows": len(healthy),
+        "incident_rows": len(incident),
+        "incident_end": incident["t"].iloc[-1],
+        "graph_source": mode,
+        "warnings": warnings,
+    }
+
+
+def _render_uploaded_analysis(analysis: Mapping[str, Any]) -> None:
+    detection = analysis["detection"]
+    local = analysis["local"]
+    counterfactual = analysis["counterfactual"]
+    confidence = analysis["confidence"]
+    damage = analysis["damage"]
+    damage_sentence = analysis["damage_sentence"]
+    for warning in analysis["warnings"]:
+        st.warning(warning)
+    if detection["has_incident"]:
+        st.error(
+            f"Incident detected · estimated window starts at "
+            f"{detection['incident_start']} · alarm confirmed at "
+            f"{detection['alarm_time']}"
+        )
+    else:
+        st.warning(
+            "No incident alarm was confirmed. Cause rankings below are provisional "
+            "for the full uploaded window."
+        )
+    st.metric(
+        f"Counterfactual confidence · {confidence['confidence_bin']}",
+        f"{confidence['confidence']:.2f}",
+    )
+    st.progress(
+        float(confidence["confidence"]),
+        text=(
+            f"Margin {confidence['confidence']:.2f} · "
+            f"{confidence['confidence_bin']} confidence; not a probability"
+        ),
+    )
+    if confidence["ambiguous"]:
+        st.warning(
+            "Ambiguous between "
+            f"{confidence['ambiguous_between']}; treat the ranking as tentative."
+        )
+    st.caption(analysis["confidence_note"])
+    st.subheader("Causal residual ranking")
+    _display_table(_ranking_style(local), hide_index=True, width="stretch")
+    st.subheader("Counterfactual ranking")
+    _display_table(
+        _ranking_style(counterfactual), hide_index=True, width="stretch"
+    )
+    st.subheader("Damage explained")
+    st.caption(damage_sentence)
+    _display_table(damage, hide_index=True, width="stretch")
+    st.plotly_chart(
+        _graph_figure(
+            analysis["graph"],
+            counterfactual,
+            highlight_candidate=str(counterfactual.iloc[0]["node"]),
+            highlighted_paths=_paths_for_damage(
+                damage, str(counterfactual.iloc[0]["node"])
+            ),
+        ),
+        width="stretch",
+    )
+    report = build_incident_report(
+        detection=detection,
+        ranking=counterfactual,
+        confidence=confidence,
+        damage=damage,
+        healthy_rows=analysis["healthy_rows"],
+        incident_rows=analysis["incident_rows"],
+        incident_end=analysis["incident_end"],
+        graph_source=analysis["graph_source"],
+        warnings=analysis["warnings"],
+    )
+    st.download_button(
+        "Download Markdown incident report",
+        report,
+        file_name="whybroke_incident_report.md",
+        mime="text/markdown",
+        key="download_incident_report",
+    )
+
+
 def _show_user_data() -> None:
     _page_header(
         "Your data",
@@ -1964,8 +2213,9 @@ def _show_user_data() -> None:
             "- Healthy and incident CSVs must have the same metric columns.\n"
             "- A numeric, strictly increasing `t` column is recommended; if omitted, "
             "row numbers become time.\n"
-            "- The healthy series should represent normal operation and include enough "
-            "rows to estimate a baseline."
+            "- The healthy series should represent normal operation and include at "
+            f"least {RECOMMENDED_HEALTHY_ROWS} rows; shorter baselines often raise "
+            "false alarms."
         )
     healthy_template, incident_template, edge_template, order_template = (
         _download_templates()
@@ -2021,142 +2271,42 @@ def _show_user_data() -> None:
             help="List every metric exactly once from upstream to downstream.",
         )
 
-    if not st.button("Analyze uploaded data", type="primary"):
-        return
-    if healthy_file is None or incident_file is None:
-        st.error(
-            "Upload both a healthy-history CSV and an incident CSV. Use the template "
-            "downloads above to check the required columns."
-        )
-        return
-    try:
-        healthy_source = pd.read_csv(healthy_file)
-        incident_source = pd.read_csv(incident_file)
-        metrics = [column for column in healthy_source.columns if column != "t"]
-        if not metrics:
-            raise ValueError("Healthy CSV must contain at least one metric column.")
-        if set(metrics) != set(incident_source.columns) - {"t"}:
-            raise ValueError("Healthy and incident files must have matching metric columns.")
-        healthy, healthy_warnings = validate_metrics_frame(
-            healthy_source, metrics, "Healthy CSV"
-        )
-        incident, incident_warnings = validate_metrics_frame(
-            incident_source, metrics, "Incident CSV"
-        )
-        for warning in healthy_warnings + incident_warnings:
-            st.warning(warning)
-        if mode == "Edge-list CSV":
-            if edges_file is None:
-                raise ValueError("Upload an edge-list CSV with parent and child columns.")
-            edges = pd.read_csv(edges_file)
-            if not {"parent", "child"}.issubset(edges.columns):
-                raise ValueError("Edge-list CSV must have `parent` and `child` columns.")
-            graph = nx.DiGraph()
-            graph.add_nodes_from(metrics)
-            for row in edges.itertuples(index=False):
-                parent = getattr(row, "parent", None)
-                child = getattr(row, "child", None)
-                if parent not in metrics or child not in metrics:
-                    raise ValueError("Every edge endpoint must be a metric column.")
-                graph.add_edge(parent, child)
-            if not nx.is_directed_acyclic_graph(graph):
-                raise ValueError("The uploaded edges contain a cycle.")
-        else:
-            order = [item.strip() for item in order_text.split(",") if item.strip()]
-            if set(order) != set(metrics) or len(order) != len(metrics):
-                raise ValueError("Provide each metric exactly once in the causal order.")
-            graph = learn_graph(healthy, order)
-        with st.spinner("Fitting healthy mechanisms and checking for an incident..."):
-            engine, detector = _uploaded_model(
-                healthy, tuple(graph.nodes), tuple(graph.edges)
-            )
-            detection = detector.detect(incident)
-            incident_start = (
-                detection["incident_start"]
-                if detection["has_incident"]
-                else int(incident["t"].min())
-            )
-            local = engine.rank_local(incident, incident_start)
-            counterfactual = engine.rank_counterfactual(incident, incident_start)
-            confidence = engine.confidence(counterfactual)
-            damage, damage_sentence = engine.explain_damage(
-                incident, incident_start, str(counterfactual.iloc[0]["node"])
-            )
-        if detection["has_incident"]:
+    inputs = (
+        _file_digest(healthy_file),
+        _file_digest(incident_file),
+        mode,
+        _file_digest(edges_file),
+        order_text,
+    )
+    if st.button("Analyze uploaded data", type="primary"):
+        st.session_state.pop("uploaded_analysis", None)
+        if healthy_file is None or incident_file is None:
             st.error(
-                f"Incident detected · estimated window starts at "
-                f"{detection['incident_start']} · alarm confirmed at "
-                f"{detection['alarm_time']}"
+                "Upload both a healthy-history CSV and an incident CSV. Use the "
+                "template downloads above to check the required columns."
             )
-        else:
-            st.warning(
-                "No incident alarm was confirmed. Cause rankings below are provisional "
-                "for the full uploaded window."
-            )
-        st.metric(
-            f"Counterfactual confidence · {confidence['confidence_bin']}",
-            f"{confidence['confidence']:.2f}",
-        )
-        st.progress(
-            float(confidence["confidence"]),
-            text=(
-                f"Margin {confidence['confidence']:.2f} · "
-                f"{confidence['confidence_bin']} confidence; not a probability"
-            ),
-        )
-        if confidence["ambiguous"]:
-            st.warning(
-                "Ambiguous between "
-                f"{confidence['ambiguous_between']}; treat the ranking as tentative."
-            )
-        st.subheader("Causal residual ranking")
-        _display_table(_ranking_style(local), hide_index=True, width="stretch")
-        st.subheader("Counterfactual ranking")
-        _display_table(
-            _ranking_style(counterfactual), hide_index=True, width="stretch"
-        )
-        st.subheader("Damage explained")
-        st.caption(damage_sentence)
-        _display_table(damage, hide_index=True, width="stretch")
-        st.plotly_chart(
-            _graph_figure(
-                graph,
-                counterfactual,
-                highlight_candidate=str(counterfactual.iloc[0]["node"]),
-                highlighted_paths=_paths_for_damage(
-                    damage, str(counterfactual.iloc[0]["node"])
+            return
+        try:
+            _store_result(
+                "uploaded_analysis",
+                inputs,
+                _analyze_uploaded_data(
+                    healthy_file, incident_file, mode, edges_file, order_text
                 ),
-            ),
-            width="stretch",
-        )
-        report = build_incident_report(
-            detection=detection,
-            ranking=counterfactual,
-            confidence=confidence,
-            damage=damage,
-            healthy_rows=len(healthy),
-            incident_rows=len(incident),
-            incident_end=incident["t"].iloc[-1],
-            graph_source=mode,
-            warnings=healthy_warnings + incident_warnings,
-        )
-        st.download_button(
-            "Download Markdown incident report",
-            report,
-            file_name="whybroke_incident_report.md",
-            mime="text/markdown",
-            key="download_incident_report",
-        )
-    except (
-        OSError,
-        UnicodeDecodeError,
-        ValueError,
-        KeyError,
-        nx.NetworkXException,
-        pd.errors.ParserError,
-        pd.errors.EmptyDataError,
-    ) as error:
-        st.error(f"Could not analyze these files: {error}")
+            )
+        except (
+            OSError,
+            UnicodeDecodeError,
+            ValueError,
+            KeyError,
+            nx.NetworkXException,
+            pd.errors.ParserError,
+            pd.errors.EmptyDataError,
+        ) as error:
+            st.error(f"Could not analyze these files: {error}")
+    analysis = _stored_result("uploaded_analysis", inputs)
+    if analysis is not None:
+        _render_uploaded_analysis(analysis)
 
 
 def _show_about() -> None:

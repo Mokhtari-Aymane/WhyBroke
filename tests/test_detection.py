@@ -1,6 +1,6 @@
 import pandas as pd
 
-from src.detection import IncidentDetector
+from src.detection import IncidentDetector, short_baseline_warning
 from src.engine import CausalRCA
 from src.simulator import Fault, ServiceSCM, make_scenario
 
@@ -104,3 +104,30 @@ def test_snapshot_interpolates_unavailable_metrics_from_healthy_baseline() -> No
     result = detector.snapshot_scores(row)
 
     assert result["warning_count"] == 1
+
+
+def test_mild_shift_marks_the_cause_as_affected() -> None:
+    detector = _fitted_detector()
+    # The mean squared residual is about 5, below the single-row 99% limit near 6.6.
+    _, incident, _ = make_scenario(12, fault=Fault("traffic", "shift", 2.0, 300))
+    detector.detect(incident)
+    detector.score_threshold = 0.0
+    detector.cusum_threshold = 0.0
+
+    result = detector.detect(incident.iloc[300:].reset_index(drop=True))
+
+    assert result["node_mean_z2"]["traffic"] < detector.node_thresholds["traffic"]
+    assert "traffic" in result["affected_nodes"]
+
+
+def test_short_baselines_are_flagged() -> None:
+    assert "only 20 rows" in short_baseline_warning(20)
+    assert short_baseline_warning(200) is None
+
+
+def test_confidence_note_says_when_the_target_cannot_be_resolved() -> None:
+    detector = _fitted_detector()
+    assert "cannot resolve rates below 1 in 500" in detector._confidence_note()
+    normal, _, _ = make_scenario(7)
+    detector.fit(normal, target_false_alarm=0.002)
+    assert "cannot resolve" not in detector._confidence_note()

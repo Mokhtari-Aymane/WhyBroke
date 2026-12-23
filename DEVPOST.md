@@ -68,7 +68,7 @@ detection independently from root-cause ranking.
   false alarms were observed in 300 held-out healthy windows per family.
 - Tested learned and 10/20/30% perturbed graphs on 200 standard and 200
   subtle-amplified scenarios per graph variant. Standard counterfactual top-1 stayed
-  at 1.000; subtle-amplified ranged from 0.805 to 0.885.
+  at 1.000; subtle-amplified ranged from 0.805 to 0.895.
 
 ## What we learned
 

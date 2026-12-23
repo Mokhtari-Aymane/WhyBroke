@@ -48,7 +48,8 @@ def main() -> None:
     parser.add_argument(
         "--detection-only",
         action="store_true",
-        help="run only the held-out 300-fault/300-healthy detection evaluation",
+        help="run only the held-out 300-fault/300-healthy detection evaluation "
+        "(writes detection_only*.csv, which the app does not read)",
     )
     parser.add_argument(
         "--detection-variance-development-only",
@@ -58,7 +59,8 @@ def main() -> None:
     parser.add_argument(
         "--refresh-development",
         action="store_true",
-        help="recompute the 5000-series development ablations before held-out runs",
+        help="recompute every 5000-series development result before held-out runs; "
+        "without it only missing ones are computed",
     )
     args = parser.parse_args()
     scenario_count = 100 if args.quick else 500

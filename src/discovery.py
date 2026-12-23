@@ -12,17 +12,30 @@ def _features(values: np.ndarray) -> np.ndarray:
     return np.column_stack((values, np.maximum(values, 0.0), np.tanh(values)))
 
 
+def _standardize(values: np.ndarray) -> np.ndarray:
+    centered = values - values.mean()
+    spread = float(centered.std())
+    return centered / spread if spread > 0 else np.zeros_like(centered)
+
+
 def learn_graph(
     normal_df: pd.DataFrame,
     order: list[str] | tuple[str, ...],
     threshold: float = 0.02,
 ) -> nx.DiGraph:
-    """Select predecessor parents using LassoCV over three simple transforms."""
+    """Select predecessor parents using LassoCV over three simple transforms.
+
+    Metrics are standardized first, so the threshold and the penalty do not depend
+    on the units each metric is recorded in.
+    """
     if len(set(order)) != len(order):
         raise ValueError("order must not contain duplicate nodes.")
     missing = set(order).difference(normal_df.columns)
     if missing:
         raise ValueError(f"Data is missing ordered nodes: {sorted(missing)}")
+    scaled = {
+        node: _standardize(normal_df[node].to_numpy(dtype=float)) for node in order
+    }
     graph = nx.DiGraph()
     graph.add_nodes_from(order)
     for child_index, child in enumerate(order):
@@ -30,10 +43,10 @@ def learn_graph(
         if not predecessors:
             continue
         features = np.column_stack(
-            [_features(normal_df[parent].to_numpy()) for parent in predecessors]
+            [_features(scaled[parent]) for parent in predecessors]
         )
         model = LassoCV(cv=5, random_state=0, max_iter=10000)
-        model.fit(features, normal_df[child].to_numpy())
+        model.fit(features, scaled[child])
         coefficients = model.coef_.reshape(len(predecessors), 3)
         for parent, group in zip(predecessors, coefficients):
             strength = float(np.max(np.abs(group)))

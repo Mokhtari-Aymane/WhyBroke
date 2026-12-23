@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import islice
 from typing import Any
 
 import networkx as nx
@@ -9,6 +10,38 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
+
+_MAX_PATHS_PER_NODE = 10
+_WINDOW_THRESHOLD_Z = 2.326  # One-sided 99% normal quantile.
+# Strong faults leave a small model-fit residue after removal. Chosen on development
+# seeds: stopping here keeps second causes while avoiding most spurious extra ones.
+_NEGLIGIBLE_EXCESS = 0.10
+
+
+def window_mean_threshold(healthy_values: np.ndarray, window_length: int) -> float:
+    """Upper 99% limit for the mean of a healthy window of the given length.
+
+    A window mean varies far less than a single row, so it must not be compared
+    with a single-row quantile. Autocorrelation widens the limit, and the finite
+    healthy sample adds its own uncertainty.
+    """
+    values = np.asarray(healthy_values, dtype=float)
+    count = len(values)
+    mean = float(values.mean())
+    centered = values - mean
+    variance = float(np.mean(centered**2))
+    if variance <= 0.0:
+        return mean
+    inflation = 1.0
+    for lag in range(1, count // 4 + 1):
+        correlation = float(np.sum(centered[lag:] * centered[:-lag])) / (
+            count * variance
+        )
+        if correlation <= 0.0:
+            break
+        inflation += 2.0 * correlation
+    spread = np.sqrt(variance * inflation * (1.0 / window_length + 1.0 / count))
+    return mean + _WINDOW_THRESHOLD_Z * float(spread)
 
 
 class CausalRCA:
@@ -60,7 +93,7 @@ class CausalRCA:
         self.healthy_std: dict[str, float] = {}
         self.healthy_counterfactual_mean: dict[str, dict[str, float]] = {}
         self.healthy_counterfactual_std: dict[str, dict[str, float]] = {}
-        self.healthy_anomaly_threshold = float("inf")
+        self.healthy_row_scores = np.empty(0)
         self.warning_count = 0
         self.confidence_high_threshold = 0.4
         self.confidence_ambiguity_threshold = 0.08
@@ -101,10 +134,7 @@ class CausalRCA:
             )
             self.residual_std[node] = max(float(np.std(residual)), 1e-6)
         healthy_residuals = self._residuals_prepared(validation)
-        healthy_scores = healthy_residuals.pow(2).sum(axis=1).to_numpy()
-        self.healthy_anomaly_threshold = float(
-            np.quantile(healthy_scores, 0.99, method="higher")
-        )
+        self.healthy_row_scores = healthy_residuals.pow(2).sum(axis=1).to_numpy()
         self.fitted = True
         self._fit_counterfactual_calibration(validation)
         return self
@@ -167,6 +197,28 @@ class CausalRCA:
                 node: max(float(np.std(scores[:, index])), 1e-6)
                 for index, node in enumerate(self.nodes)
             }
+
+    def healthy_window_threshold(self, window_length: int) -> float:
+        """Return the healthy limit for the mean anomaly score of a window."""
+        self._require_fit()
+        return window_mean_threshold(self.healthy_row_scores, window_length)
+
+    def _causal_paths(self, source: str, target: str) -> tuple[list[str], bool]:
+        """List up to the path limit, and whether further paths were left out."""
+        # Keeping only nodes between the endpoints means no search branch is a dead
+        # end, so the limit bounds the work even in dense graphs.
+        between = (self.ancestors[target] & nx.descendants(self.graph, source)) | {
+            source,
+            target,
+        }
+        found = list(
+            islice(
+                nx.all_simple_paths(self.graph.subgraph(between), source, target),
+                _MAX_PATHS_PER_NODE + 1,
+            )
+        )
+        paths = [" -> ".join(map(str, path)) for path in found[:_MAX_PATHS_PER_NODE]]
+        return paths, len(found) > _MAX_PATHS_PER_NODE
 
     def _require_fit(self) -> None:
         if not self.fitted:
@@ -517,6 +569,7 @@ class CausalRCA:
             prepared, selected, candidate, inferred
         )
         rows: list[dict[str, Any]] = []
+        paths_truncated = False
         for node in self.nodes:
             scale = max(self.healthy_std[node], 1e-6)
             observed = prepared.loc[selected, node].to_numpy()
@@ -529,15 +582,11 @@ class CausalRCA:
                 if observed_anomaly > np.finfo(float).eps
                 else 0.0
             )
-            paths = (
-                [
-                    " -> ".join(path)
-                    for path in nx.all_simple_paths(self.graph, candidate, node)
-                ]
-                if node != candidate and node in self.ancestors
-                and candidate in self.ancestors[node]
-                else ([candidate] if node == candidate else [])
-            )
+            if candidate in self.ancestors[node]:
+                paths, truncated = self._causal_paths(candidate, node)
+                paths_truncated = paths_truncated or truncated
+            else:
+                paths = [candidate] if node == candidate else []
             rows.append(
                 {
                     "node": node,
@@ -548,6 +597,8 @@ class CausalRCA:
                 }
             )
         explanation = pd.DataFrame(rows)
+        if paths_truncated:
+            explanation.attrs["paths_truncated"] = True
         if warning_count:
             explanation.attrs["warning_count"] = warning_count
         impacted = sorted(
@@ -584,7 +635,7 @@ class CausalRCA:
         incident_start: int,
         max_causes: int = 3,
     ) -> list[dict[str, Any]]:
-        """Iteratively remove leading candidates until remaining anomaly is healthy."""
+        """Remove leading candidates until little of the anomaly remains."""
         self._require_fit()
         if isinstance(max_causes, bool) or not isinstance(max_causes, int) or max_causes < 1:
             raise ValueError("max_causes must be a positive integer.")
@@ -600,9 +651,15 @@ class CausalRCA:
                 .mean()
             )
 
+        healthy_limit = self.healthy_window_threshold(int(selected.sum()))
         initial_score = anomaly_score(current)
-        if initial_score <= self.healthy_anomaly_threshold:
+        if initial_score <= healthy_limit:
             return []
+        healthy_mean = float(self.healthy_row_scores.mean())
+        stop_score = max(
+            healthy_limit,
+            healthy_mean + _NEGLIGIBLE_EXCESS * (initial_score - healthy_mean),
+        )
         remaining_nodes = set(self.nodes)
         results: list[dict[str, Any]] = []
         for _ in range(min(max_causes, len(self.nodes))):
@@ -626,7 +683,7 @@ class CausalRCA:
                 }
             )
             remaining_nodes.remove(selected_candidate)
-            if remaining_score <= self.healthy_anomaly_threshold:
+            if remaining_score <= stop_score:
                 break
         return results
 

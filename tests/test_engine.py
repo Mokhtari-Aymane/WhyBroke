@@ -1,9 +1,10 @@
 from pathlib import Path
 
+import networkx as nx
 import numpy as np
 import pandas as pd
 
-from src.benchmark import run_benchmark
+from src.benchmark import run_benchmark, run_detection_benchmark
 from src.engine import CausalRCA
 from src.simulator import Fault, FaultSet, NODES, ServiceSCM, make_scenario
 
@@ -195,7 +196,37 @@ def test_sequential_ranking_removes_multiple_faults_until_healthy() -> None:
         for earlier, later in zip(ranking, ranking[1:])
     )
     assert {"auth", "queue"}.issubset({row["node"] for row in ranking})
-    assert ranking[-1]["remaining_anomaly_score"] <= engine.healthy_anomaly_threshold
+    assert ranking[-1]["remaining_anomaly_fraction"] < 0.2
+
+
+def test_sequential_ranking_reports_mild_faults_and_ignores_healthy_windows() -> None:
+    scm = ServiceSCM()
+    engine = CausalRCA(scm).fit(scm.sample(2000, np.random.default_rng(7)))
+    # A mean score of about 12 is below the 99th percentile of single healthy rows.
+    mild = scm.sample(600, np.random.default_rng(111), Fault("traffic", "shift", 2.0, 300))
+    healthy = scm.sample(600, np.random.default_rng(112))
+
+    assert [row["node"] for row in engine.rank_causes_sequential(mild, 300)] == [
+        "traffic"
+    ]
+    assert engine.rank_causes_sequential(healthy, 300) == []
+
+
+def test_explain_damage_limits_paths_in_dense_graphs() -> None:
+    nodes = [f"m{index}" for index in range(24)]
+    graph = nx.DiGraph(
+        (parent, child)
+        for index, parent in enumerate(nodes)
+        for child in nodes[index + 1 :]
+    )
+    data = pd.DataFrame(
+        np.random.default_rng(5).normal(size=(60, len(nodes))), columns=nodes
+    )
+
+    explanation, _ = CausalRCA(graph).fit(data).explain_damage(data, 30, "m0")
+
+    assert explanation["causal_paths"].map(len).max() == 10
+    assert explanation.attrs["paths_truncated"] is True
 
 
 def test_confidence_reports_margin_and_ambiguity() -> None:
@@ -272,6 +303,8 @@ def test_benchmark_returns_expected_columns_and_writes_files(tmp_path: Path) -> 
     assert (tmp_path / "confidence_reliability.csv").exists()
     assert (tmp_path / "detection_thresholds_development.csv").exists()
     assert (tmp_path / "detection_by_family.csv").exists()
+    assert (tmp_path / "detection_variance_development.csv").exists()
+    assert (tmp_path / "detection_variance_by_kind.csv").exists()
     assert len(results["detection_by_family"]["family"].unique()) == 9
     assert (tmp_path / "detection.csv").exists()
     assert (tmp_path / "detection_by_magnitude.csv").exists()
@@ -307,3 +340,30 @@ def test_benchmark_returns_expected_columns_and_writes_files(tmp_path: Path) -> 
         "start_time_mae_timely",
     }.issubset(results["detection_start_ablation"].columns)
     assert not list(tmp_path.glob("*.html"))
+
+
+def test_missing_development_results_are_computed_and_existing_ones_kept(
+    tmp_path: Path,
+) -> None:
+    kept = tmp_path / "ablation.csv"
+    kept.write_text("marker\n1\n", encoding="utf-8")
+
+    run_benchmark(
+        n_scenarios=1,
+        output_dir=tmp_path,
+        detection_scenarios=1,
+        development_scenarios=1,
+    )
+
+    assert kept.read_text(encoding="utf-8") == "marker\n1\n"
+    assert (tmp_path / "ablation_calibration.csv").exists()
+    assert (tmp_path / "confidence_thresholds_development.csv").exists()
+    assert (tmp_path / "detection_variance_by_kind.csv").exists()
+
+
+def test_detection_only_run_leaves_the_app_files_alone(tmp_path: Path) -> None:
+    run_detection_benchmark(scenario_count=1, output_dir=tmp_path)
+
+    assert (tmp_path / "detection_only.csv").exists()
+    assert not (tmp_path / "detection.csv").exists()
+    assert not list(tmp_path.glob("detection_by_*.csv"))

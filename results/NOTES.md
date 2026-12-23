@@ -50,8 +50,8 @@ results are in `detection_by_family.csv`.
 
 `robustness.csv` reports 200 scenarios for each graph variant on standard and
 subtle-amplified. Standard counterfactual top-1 is 1.000 for learned and all
-perturbed graphs. Subtle-amplified ranges from 0.805 to 0.885 top-1; the learned
-graph result is 0.885.
+perturbed graphs. Subtle-amplified ranges from 0.805 to 0.895 top-1; the learned
+graph result is 0.895.
 
 ## Interpretation and limitations
 

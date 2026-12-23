@@ -99,7 +99,7 @@ def _evaluate_ablation_case(
     for mechanism in ("gb", "linear_gb"):
         engine = _ABLATION_ENGINES[(family, mechanism)]
         rankings = engine.rank_counterfactual_options(
-            faulty, fault.start, ("marginal", "residual")
+            faulty, fault.start, ("marginal", "residual"), calibration="none"
         )
         for normalization, ranking in rankings.items():
             row: dict[str, object] = {
@@ -1175,13 +1175,15 @@ def _run_detection_benchmark(
                 }
             )
     breakdown = pd.DataFrame(breakdown_rows)
-    summary.to_csv(output_dir / "detection.csv", index=False)
+    # The app reads detection.csv and detection_by_*.csv from the full nine-family run,
+    # so this standard-family run must not write to those names.
+    summary.to_csv(output_dir / "detection_only.csv", index=False)
     breakdown.loc[breakdown["breakdown"] == "magnitude"].drop(
         columns="breakdown"
-    ).to_csv(output_dir / "detection_by_magnitude.csv", index=False)
+    ).to_csv(output_dir / "detection_only_by_magnitude.csv", index=False)
     breakdown.loc[breakdown["breakdown"] == "fault_kind"].drop(
         columns="breakdown"
-    ).to_csv(output_dir / "detection_by_kind.csv", index=False)
+    ).to_csv(output_dir / "detection_only_by_kind.csv", index=False)
     print("\nDetection benchmark (fixed-seed simulated windows)")
     print(summary.to_string(index=False, float_format=lambda value: f"{value:.3f}"))
     return summary
@@ -1468,66 +1470,48 @@ def run_benchmark(
                     )
                 )
 
-    if include_development:
-        legacy_normals = {
-            family: normals[family]
-            for family in (
-                "standard",
-                "subtle",
-                "amplified",
-                "subtle_amplified",
-            )
-        }
-        legacy_paths = (
-            root / "ablation.csv",
-            root / "ablation_calibration.csv",
-            root / "detection_start_ablation.csv",
+    def needs_run(*names: str) -> bool:
+        """Development outputs are reused unless a refresh is asked for or one is gone."""
+        return include_development or any(not (root / name).exists() for name in names)
+
+    legacy_normals = {
+        family: normals[family]
+        for family in ("standard", "subtle", "amplified", "subtle_amplified")
+    }
+    if needs_run("ablation.csv"):
+        ablation = _run_development_ablation(
+            legacy_normals, root, scenario_count=development_scenarios
         )
-        if any(not path.exists() for path in legacy_paths):
-            ablation = _run_development_ablation(
-                legacy_normals, root, scenario_count=development_scenarios
-            )
-            calibration_ablation = _run_development_calibration_ablation(
-                legacy_normals, root, scenario_count=development_scenarios
-            )
-            detection_start_ablation = _run_detection_start_ablation(
-                legacy_normals, root, scenario_count=development_scenarios
-            )
-        else:
-            ablation = pd.read_csv(legacy_paths[0])
-            calibration_ablation = pd.read_csv(legacy_paths[1])
-            detection_start_ablation = pd.read_csv(legacy_paths[2])
+    else:
+        ablation = pd.read_csv(root / "ablation.csv")
+    if needs_run("ablation_calibration.csv"):
+        calibration_ablation = _run_development_calibration_ablation(
+            legacy_normals, root, scenario_count=development_scenarios
+        )
+    else:
+        calibration_ablation = pd.read_csv(root / "ablation_calibration.csv")
+    if needs_run("detection_start_ablation.csv"):
+        detection_start_ablation = _run_detection_start_ablation(
+            legacy_normals, root, scenario_count=development_scenarios
+        )
+    else:
+        detection_start_ablation = pd.read_csv(root / "detection_start_ablation.csv")
+    if needs_run(
+        "detection_variance_development.csv", "detection_variance_by_kind.csv"
+    ):
+        run_detection_variance_ablation(
+            scenario_count=development_scenarios,
+            healthy_scenarios=detection_scenarios,
+            output_dir=root,
+        )
+    if needs_run(
+        "ablation_hardening_development.csv", "confidence_thresholds_development.csv"
+    ):
         hardening_ablation, development_detail = _run_hardening_development(
             normals, true_engines, root, scenario_count=development_scenarios
         )
     else:
-        ablation_path = root / "ablation.csv"
-        calibration_ablation_path = root / "ablation_calibration.csv"
-        detection_start_path = root / "detection_start_ablation.csv"
-        hardening_ablation_path = root / "ablation_hardening_development.csv"
-        confidence_threshold_path = root / "confidence_thresholds_development.csv"
-        detection_threshold_path = root / "detection_thresholds_development.csv"
-        missing_development = [
-            path.name
-            for path in (
-                ablation_path,
-                calibration_ablation_path,
-                detection_start_path,
-                hardening_ablation_path,
-                confidence_threshold_path,
-                detection_threshold_path,
-            )
-            if not path.exists()
-        ]
-        if missing_development:
-            raise FileNotFoundError(
-                "Cannot skip development runs; missing results: "
-                + ", ".join(missing_development)
-            )
-        ablation = pd.read_csv(ablation_path)
-        calibration_ablation = pd.read_csv(calibration_ablation_path)
-        detection_start_ablation = pd.read_csv(detection_start_path)
-        hardening_ablation = pd.read_csv(hardening_ablation_path)
+        hardening_ablation = pd.read_csv(root / "ablation_hardening_development.csv")
         development_detail = pd.DataFrame()
         _set_confidence_thresholds(true_engines, root)
     detectors = {
@@ -1536,7 +1520,7 @@ def run_benchmark(
         )
         for family in families
     }
-    if include_development:
+    if needs_run("detection_thresholds_development.csv"):
         detection_thresholds = _calibrate_family_detector_thresholds(
             detectors, root, healthy_scenarios=detection_scenarios
         )

@@ -1,26 +1,66 @@
-# WhyBroke guided demo (2 minutes 45 seconds)
+# WhyBroke demo video script
 
-Run `streamlit run app\streamlit_app.py`, open http://localhost:8501, choose Guided demo.
+Target length: 2:00 to 2:30. Hard limit: 3:00.
 
-0:00-0:15 Step 1, Healthy dashboard
-"Eight service metrics, each with a normal range given the services that feed it."
+Read only the quoted text aloud. Pause for about two seconds between scenes.
 
-0:15-0:35 Step 2, Incident appears
-"One incident makes many services look abnormal. A big symptom is not necessarily the cause."
+## 1. The problem
 
-0:35-0:50 Step 3, Automatic detection
-"The detector sees only the metrics and a healthy baseline. It estimates the start at 316 and confirms the alarm at 318."
+On screen: Eight service dashboards turn red, then the WhyBroke title.
 
-0:50-1:25 Step 4, Heuristic vs causal
-"The loudest-metric heuristic blames api. The calibrated counterfactual ranking says gateway. This case was hand-picked from held-out scenarios where the loudest metric is wrong. The app's gallery also shows cases where the causal methods fail."
+> When a system breaks, every dashboard turns red at once. The loudest alert gets the blame, but it's often just a symptom. WhyBroke helps find what actually started it.
 
-1:25-1:50 Step 5, Intervention test
-"If gateway's inferred incident noise were removed, the model predicts these traces. The planted cause in this simulated case was gateway. This is a hypothesis test, not a guaranteed fix."
+## 2. Healthy system
 
-1:50-2:25 Step 6, Benchmark
-"Across nine simulated families there is no universal winner. Causal methods lead standard, subtle and mechanism shift (96%). The upstream baseline leads amplified at 86%. Causal local leads subtle-amplified at 95%."
+On screen: Guided demo, step 1.
 
-2:25-2:45 Close
-"Detection is separate from ranking: 95% of standard cases are caught, but only 11% of mechanism shifts and 28% of subtle ones. Everything is simulated with a known graph. Treat the rankings as hypotheses, not proof."
+> Here are eight metrics from a simulated web service. WhyBroke learns how each one normally behaves, given the services that feed it.
 
-Checklist: text readable, no private data on screen, upload to YouTube with embedding on, test the link logged out.
+## 3. Incident
+
+On screen: Guided demo, step 2.
+
+> Now something fails. Several metrics move together, and it's hard to tell cause from effect.
+
+## 4. Detection
+
+On screen: Guided demo, step 3.
+
+> WhyBroke compares the incident with healthy history, raises an alarm, and estimates when the problem began.
+
+## 5. Finding the cause
+
+On screen: Guided demo, step 4, ending on the dependency graph.
+
+> The loudest metric points to the API. WhyBroke points to the gateway, and shows how the damage spread through the dependency graph. We chose this example because the loudest metric gets it wrong.
+
+## 6. Testing the answer
+
+On screen: Guided demo, step 5.
+
+> Next, we ask: what if the gateway had behaved normally? The dashed lines show the model's estimate. In this simulation, the gateway really was the planted cause.
+
+## 7. Benchmark
+
+On screen: Benchmark page, accuracy by scenario family.
+
+> We tested nine types of incident, with five hundred simulations each. When a relationship between services changes, WhyBroke ranks the true cause first ninety-six percent of the time, against fifty percent for the loudest-metric and upstream rules. But no method wins everywhere: the simple upstream rule narrowly wins on amplified faults.
+
+## 8. Limits
+
+On screen: Benchmark page, detection rate by scenario family.
+
+> Detection is harder. We catch ninety-five percent of standard incidents, but only twenty-eight percent of subtle ones. And these are simulations with a known graph, so treat the results as hypotheses, not proof.
+
+## 9. Your own data
+
+On screen: Your data page analyzing a simulated online shop, then the closing card.
+
+> You can also upload your own metrics and download an incident report. WhyBroke: don't just find what's loud. Find what broke.
+
+## Before uploading
+
+- Watch the whole video once with sound.
+- Check that the text is readable and no private data is visible.
+- Confirm that it is under three minutes.
+- Allow embedding on YouTube, then test the link while logged out.
